@@ -8,7 +8,7 @@ export function Chat({ session, login }: Fan) {
   const client = useQueryClient();
   const { data, isError } = useQuery({
     queryKey: ["chat"],
-    queryFn: () => api<{ messages: Message[] }>(demo + "chat"),
+    queryFn: () => api<{ messages: Message[] }>(`${demo}chat`),
   });
   const [text, setText] = useState(""),
     [error, setError] = useState(""),
@@ -23,7 +23,7 @@ export function Chat({ session, login }: Fan) {
     setBusy(true);
     setError("");
     try {
-      await api(demo + "chat", { text }, session);
+      await api(`${demo}chat`, { text }, session);
       setText("");
       client.invalidateQueries({ queryKey: ["chat"] });
     } catch (e) {

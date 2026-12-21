@@ -21,7 +21,7 @@ export function options(f: Facts) {
       `${r + f.extras} to the total, including a ${f.extra}.`,
     ];
   if (!r) return [`Dot ball. ${b} holds firm.`, `Nothing for ${a} off ${b}.`];
-  const runs = r === 1 ? "a single" : r + " runs";
+  const runs = r === 1 ? "a single" : `${r} runs`;
   return [
     `${a} picks up ${runs} off ${b}.`,
     `${b} concedes ${runs} to ${a}.`,

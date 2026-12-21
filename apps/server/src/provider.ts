@@ -14,9 +14,9 @@ export function provider(env: NodeJS.ProcessEnv = process.env, request = fetch):
   const backends: Backend[] = ["GEMINI", "GROQ"]
     .map((name) => ({
       name,
-      key: env[name + "_API_KEY"] ?? "",
-      model: env[name + "_MODEL"] ?? "",
-      budget: Number(env[name + "_DAILY_LIMIT"] ?? 20),
+      key: env[`${name}_API_KEY`] ?? "",
+      model: env[`${name}_MODEL`] ?? "",
+      budget: Number(env[`${name}_DAILY_LIMIT`] ?? 20),
       count: 0,
       retry: 0,
     }))
@@ -40,7 +40,7 @@ export function provider(env: NodeJS.ProcessEnv = process.env, request = fetch):
           : "https://api.groq.com/openai/v1/chat/completions";
         const headers: Record<string, string> = { "content-type": "application/json" };
         if (gemini) headers["x-goog-api-key"] = b.key;
-        else headers.authorization = "Bearer " + b.key;
+        else headers.authorization = `Bearer ${b.key}`;
         const body = gemini
           ? {
               system_instruction: { parts: [{ text: instructions }] },

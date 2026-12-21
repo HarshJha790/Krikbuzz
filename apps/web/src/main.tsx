@@ -114,11 +114,14 @@ function useLive() {
         timer = window.setTimeout(connect, Math.min(10000, 400 * 2 ** retries++) + Math.random() * 300);
       };
     }
+    const offline = () => socket?.close();
+    window.addEventListener("offline", offline);
     connect();
     return () => {
+      window.removeEventListener("offline", offline);
       dead = true;
       window.clearTimeout(timer);
-      socket.close();
+      socket?.close();
     };
   }, [ready]);
   return { ...query, online };
@@ -210,7 +213,7 @@ function Ask({ login, session }: Fan) {
     if (!session) return login();
     setBusy(true);
     try {
-      setAnswer((await api<{ answer: string }>(demo + "ask", { question: value }, session)).answer);
+      setAnswer((await api<{ answer: string }>(`${demo}ask`, { question: value }, session)).answer);
     } catch (e) {
       setAnswer((e as Error).message);
     } finally {
@@ -267,6 +270,14 @@ function App() {
     localStorage.setItem("fan", JSON.stringify(value));
     setModal(false);
   };
+  useEffect(() => {
+    const desktop = window.matchMedia("(min-width:761px)");
+    const reset = () => {
+      if (desktop.matches) setTab((t) => (t === "Predict" || t === "Ask" ? "Feed" : t));
+    };
+    desktop.addEventListener("change", reset);
+    return () => desktop.removeEventListener("change", reset);
+  }, []);
   const login = () => setModal(true);
   const fan = { session, login };
   return (
@@ -313,6 +324,7 @@ function App() {
                   {tabs.map(([name, Icon]) => (
                     <button
                       key={name}
+                      className="tab"
                       type="button"
                       aria-pressed={name === tab}
                       onClick={() => setTab(name)}

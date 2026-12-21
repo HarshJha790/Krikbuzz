@@ -3,7 +3,7 @@ import { chromium } from "playwright";
 import { existsSync } from "node:fs";
 import { createApp } from "../apps/server/src/app";
 if (!process.env.DATABASE_URL) process.loadEnvFile();
-const { app, sim } = await createApp("test_" + randomUUID().replaceAll("-", ""));
+const { app, sim } = await createApp(`test_${randomUUID().replaceAll("-", "")}`);
 const origin = await app.listen({ port: 0, host: "127.0.0.1" });
 const browser = await chromium.launch({
   executablePath: existsSync("/usr/bin/chromium") ? "/usr/bin/chromium" : undefined,

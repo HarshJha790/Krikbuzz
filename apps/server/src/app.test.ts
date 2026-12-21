@@ -6,15 +6,15 @@ if (!process.env.DATABASE_URL) process.loadEnvFile();
 let server: Awaited<ReturnType<typeof createApp>>;
 let token: string;
 beforeAll(async () => {
-  server = await createApp("test_" + randomUUID().replaceAll("-", ""));
+  server = await createApp(`test_${randomUUID().replaceAll("-", "")}`);
 });
 afterAll(async () => server?.app.close());
 function post(path: string, payload: object, auth = "") {
   return server.app.inject({
     method: "POST",
-    url: "/api/" + path,
+    url: `/api/${path}`,
     payload,
-    headers: auth ? { authorization: "Bearer " + auth } : {},
+    headers: auth ? { authorization: `Bearer ${auth}` } : {},
   });
 }
 test("health, fan-only signup, duplicate, login and server roles", async () => {

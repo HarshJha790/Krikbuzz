@@ -1,3 +1,6 @@
+import { setTimeout as sleep } from "node:timers/promises";
+import { matches } from "./schema";
+import { eq } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
 import { WebSocketServer, WebSocket } from "ws";
 import { z } from "zod";
@@ -9,7 +12,7 @@ export type Frame = { seq?: number; text: string };
 export async function replay(
   since: number,
   subscribe: (send: (frame: Frame) => void) => void,
-  query: () => Promise<Ball[]>,
+  query: () => Promise<Ball[]> | AsyncIterable<Ball[]>,
   write: (text: string) => void,
 ) {
   let last = since;
@@ -22,11 +25,34 @@ export async function replay(
     write(text);
   };
   subscribe((frame) => (pending ? pending.push(frame) : forward(frame)));
-  for (const ball of await query()) forward({ seq: ball.seq, text: JSON.stringify(ball) });
+  const backlog = await query();
+  for await (const page of Array.isArray(backlog) ? [backlog] : backlog) {
+    for (const ball of page) forward({ seq: ball.seq, text: JSON.stringify(ball) });
+  }
   for (const frame of pending) forward(frame);
   pending = null;
 }
 export type Publish = (event: { type: string; [key: string]: unknown } | Ball) => void;
+async function* pages(db: Database, ws: WebSocket, cursor: number) {
+  const [{ seq: end }] = await db
+    .select({ seq: matches.seq })
+    .from(matches)
+    .where(eq(matches.id, "demo"));
+  while (cursor < end && ws.readyState === WebSocket.OPEN) {
+    const page = await history(db, cursor, false, end, 256);
+    if (!page.length) break;
+    yield page;
+    cursor = page[page.length - 1].seq;
+    const deadline = Date.now() + 5000;
+    while (ws.bufferedAmount > 1024 * 1024 && ws.readyState === WebSocket.OPEN) {
+      if (Date.now() > deadline) {
+        ws.terminate();
+        return;
+      }
+      await sleep(15);
+    }
+  }
+}
 export function hub(app: FastifyInstance, db: Database) {
   const wss = new WebSocketServer({ noServer: true, maxPayload: 1024 });
   const clients = new Map<WebSocket, (frame: Frame) => void>();
@@ -42,9 +68,16 @@ export function hub(app: FastifyInstance, db: Database) {
     }
   }, 25000);
   app.server.on("upgrade", (req, socket, head) => {
-    const url = new URL(req.url ?? "/", "http://localhost");
+    const url = URL.parse(req.url ?? "/", "http://localhost");
+    if (!url) {
+      socket.destroy();
+      return;
+    }
     const params = z
-      .object({ matchId: z.literal("demo"), since: z.coerce.number().int().nonnegative().optional() })
+      .object({
+        matchId: z.literal("demo"),
+        since: z.coerce.number().int().nonnegative().max(2147483647).optional(),
+      })
       .safeParse(Object.fromEntries(url.searchParams));
     if (url.pathname !== "/ws" || !params.success) {
       socket.end("HTTP/1.1 400 Bad Request\r\n\r\n");
@@ -68,7 +101,7 @@ export function hub(app: FastifyInstance, db: Database) {
         replay(
           since,
           (fn) => clients.set(ws, fn),
-          () => history(db, since),
+          () => pages(db, ws, since),
           write,
         ).catch(() => ws.terminate());
     });

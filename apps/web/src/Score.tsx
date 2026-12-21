@@ -6,7 +6,7 @@ export function Chip({ b }: { b: Ball }) {
     : b.extra
       ? { bye: "B", "leg-bye": "Lb", wide: "Wd", "no-ball": "Nb" }[b.extra]
       : b.runs;
-  return <span className={"chip c" + label}>{label}</span>;
+  return <span className={`chip c${label}`}>{label}</span>;
 }
 export function Score({ match, online }: { match: Match; online: boolean }) {
   const { score: s, recent, cycle } = match;
@@ -25,7 +25,7 @@ export function Score({ match, online }: { match: Match; online: boolean }) {
           Krikbuzz Premier League <i /> T20
         </div>
         {[s.innings - 1, 2 - s.innings].map((team, i) => (
-          <div key={teams[team]} className={"team flex items-center " + (i ? "other" : "bat")}>
+          <div key={teams[team]} className={`team flex items-center ${i ? "other" : "bat"}`}>
             <img alt="" src={team ? "/falcon.svg" : "/tiger.svg"} />
             <h2>{teams[team]}</h2>
             {i === 0 ? (
@@ -36,7 +36,13 @@ export function Score({ match, online }: { match: Match; online: boolean }) {
                 <span>({s.overs} ov)</span>
               </>
             ) : chase ? (
-              <strong>{(s.target ?? 1) - 1}</strong>
+              <>
+                <strong>
+                  {(s.target ?? 1) - 1}
+                  {s.first && `/${s.first.wickets}`}
+                </strong>
+                {s.first && <span>({s.first.overs} ov)</span>}
+              </>
             ) : (
               <span>Yet to bat</span>
             )}
@@ -50,7 +56,7 @@ export function Score({ match, online }: { match: Match; online: boolean }) {
                 ? "Match tied"
                 : "Mumbai Tigers win"
             : chase
-              ? `Delhi need ${needed} from ${left} balls`
+              ? `Delhi need ${needed} from ${left} balls · Target ${s.target}`
               : s.ended
                 ? `Delhi need ${s.runs + 1} to win`
                 : "Mumbai Tigers are batting first"}

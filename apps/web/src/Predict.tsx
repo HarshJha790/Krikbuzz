@@ -7,7 +7,7 @@ export type Fan = { session: Session | null; login: () => void; match: Match };
 function useBoard(session: Session | null) {
   return useQuery({
     queryKey: ["board", session?.user.id],
-    queryFn: () => api<Board>(demo + "leaderboard", undefined, session),
+    queryFn: () => api<Board>(`${demo}leaderboard`, undefined, session),
   });
 }
 export function Predict({ session, match, login }: Fan) {
@@ -26,7 +26,7 @@ export function Predict({ session, match, login }: Fan) {
     if (!selection) return setError("Choose a runs bucket first.");
     setBusy(true);
     try {
-      await api(demo + "predictions", { ...next, bucket: selection }, session);
+      await api(`${demo}predictions`, { ...next, bucket: selection }, session);
       await client.invalidateQueries({ queryKey: ["board"] });
     } catch (e) {
       setError((e as Error).message);
@@ -49,6 +49,7 @@ export function Predict({ session, match, login }: Fan) {
                 type="button"
                 disabled={!!locked || busy}
                 key={v}
+                className="choice"
                 aria-pressed={(locked?.bucket ?? selection) === v}
                 onClick={() => {
                   select(v);

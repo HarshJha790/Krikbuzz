@@ -16,7 +16,7 @@ export async function connect(schema = "public") {
   const client = await pool.connect();
   try {
     await client.query("select pg_advisory_lock(7021)");
-    if (schema !== "public") await client.query(`CREATE SCHEMA "${schema}"`);
+    if (schema !== "public") await client.query(`CREATE SCHEMA IF NOT EXISTS "${schema}"`);
     await migrate(db, {
       migrationsFolder: fileURLToPath(new URL("../drizzle", import.meta.url)),
       migrationsSchema: schema,

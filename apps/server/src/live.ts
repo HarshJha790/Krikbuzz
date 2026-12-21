@@ -16,7 +16,7 @@ export function template(f: Facts) {
     : f.runs === 4
       ? `FOUR! ${f.batter} finds the boundary.`
       : f.runs
-        ? `${f.batter} takes ${f.runs === 1 ? "a single" : f.runs + " runs"}.`
+        ? `${f.batter} takes ${f.runs === 1 ? "a single" : `${f.runs} runs`}.`
         : `${f.bowler} keeps ${f.batter} quiet. No run.`;
 }
 type Snapshot = { next: State; score: Score; time: number };
@@ -25,6 +25,7 @@ export async function history(
   since: number,
   recent = false,
   until = 2147483647,
+  limit = 2147483647,
 ): Promise<Ball[]> {
   const query = db
     .select({ data: balls.data, line: commentary.line, source: commentary.source })
@@ -33,7 +34,7 @@ export async function history(
     .where(and(eq(balls.matchId, "demo"), gt(balls.seq, since), sql`${balls.seq}<=${until}`));
   const rows = recent
     ? (await query.orderBy(desc(balls.seq)).limit(30)).reverse()
-    : await query.orderBy(balls.seq);
+    : await query.orderBy(balls.seq).limit(limit);
   return rows.map(({ data, line, source }) => ({
     ...(data as Ball),
     ...(line ? { commentary: line, source: source as Ball["source"] } : {}),
@@ -59,7 +60,10 @@ export function simulator(db: Database, publish: Publish) {
       await tx.execute(sql`select pg_advisory_xact_lock(7022)`);
       const [match] = await tx.select().from(matches).where(eq(matches.id, "demo")).for("update");
       const prev = match.state as Snapshot | null;
-      const timestamp = Date.now();
+      const {
+        rows: [clock],
+      } = await tx.execute(sql`select floor(extract(epoch from clock_timestamp())*1000) as ms`);
+      const timestamp = Number(clock.ms);
       if (auto && prev && timestamp - prev.time < 2000) return;
       const seq = match.seq + 1,
         cycle = match.cycle + Number(!!prev?.score.finished);

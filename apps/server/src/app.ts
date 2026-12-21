@@ -62,7 +62,7 @@ export async function createApp(schema = "public") {
   app.get("/api/matches", async () => [await current(db)]);
   app.get("/api/matches/:id/balls", async (req) => {
     const { since } = z
-      .object({ since: z.coerce.number().int().nonnegative().default(0) })
+      .object({ since: z.coerce.number().int().nonnegative().max(2147483647).default(0) })
       .parse(req.query);
     return { balls: await history(db, since) };
   });

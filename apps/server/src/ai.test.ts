@@ -87,3 +87,7 @@ test("only three verified highlights survive a bad summary response", async () =
   expect(lines[1]).toContain("Kabir Sen");
   expect(lines[2]).toContain("Raj Lal");
 });
+test("local checks handle everyday cricket phrasing", async () => {
+  expect(await blocked("He's hit that for six!", no)).toBe(false);
+  expect(await blocked("you are an idiot", no)).toBe(true);
+});

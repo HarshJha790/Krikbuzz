@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { setTimeout as sleep } from "node:timers/promises";
 const urls = process.argv.slice(2);
 if (!urls.length) urls.push("http://localhost:3000");
-const snapshot = async () => (await (await fetch(urls[0] + "/api/matches")).json())[0].seq as number;
+const snapshot = async () => (await (await fetch(`${urls[0]}/api/matches`)).json())[0].seq as number;
 const start = await snapshot();
 const last = Array<number>(50).fill(start);
 let missing = 0,
@@ -13,7 +13,7 @@ let missing = 0,
 const latency: number[] = [];
 function open(i: number, catchUp = false) {
   const ws = new WebSocket(
-    urls[i % urls.length].replace(/^http/, "ws") + "/ws?matchId=demo&since=" + last[i],
+    `${urls[i % urls.length].replace(/^http/, "ws")}/ws?matchId=demo&since=${last[i]}`,
   );
   ws.on("error", () => failures++);
   ws.on("message", (raw) => {

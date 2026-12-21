@@ -17,6 +17,13 @@ worker.addEventListener("install", (event) =>
         "/mark.svg",
         "/manifest.webmanifest",
       ]);
+      for (const path of assets.filter((path) => path.endsWith(".css"))) {
+        const css = await (await cache.match(path))?.text();
+        const fonts = [
+          ...(css ?? "").matchAll(/url\(["']?(\/assets\/[^)"']+latin-[^)"']+\.woff2)/g),
+        ].map((m) => m[1]);
+        await cache.addAll([...new Set(fonts)]);
+      }
       await cache.put("/", index);
       await worker.skipWaiting();
     })(),

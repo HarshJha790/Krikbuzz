@@ -36,3 +36,5 @@ Partition connections across hubs with Redis and keep one database writer. Add j
 ## Two-instance mode
 
 Set the same REDIS_URL, DATABASE_URL and JWT_SECRET on each node. Each committed event goes to the demo channel. Every hub serializes its delivery queue, checks sequence continuity and fetches missing rows from PostgreSQL. A periodic high-water check covers a dropped final publication. A Redis sorted set and atomic Lua script enforce the shared chat window with Redis server time. A Redis outage can interrupt chat and other transient events. The ball log remains authoritative. Model budgets are local to each instance.
+
+Replay reads a high-water mark after subscribing, then uses pages of 256 rows up to that mark. It pauses between pages above 1 MiB of queued sends and disconnects persistently stalled readers after five seconds. Automatic ticks compare the last saved delivery time to the database clock to avoid host clock skew between instances.

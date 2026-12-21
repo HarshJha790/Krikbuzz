@@ -123,7 +123,7 @@ export async function answer(question: string, all: Ball[], ai: LLMProvider) {
       );
     }
     return bat.has(player)
-      ? `${player}: ${bat.get(player)} runs from ${faced.length} balls.` + asOf
+      ? `${player}: ${bat.get(player)} runs from ${faced.length} balls.${asOf}`
       : refusal;
   }
   if (/\b(stats?|figures|did|his|her|player|batter's|bowler's)\b/.test(q)) return refusal;
@@ -135,7 +135,7 @@ export async function answer(question: string, all: Ball[], ai: LLMProvider) {
       1;
     const slice = list.slice(-count);
     return (
-      `Last ${slice.length}: ${slice.map((b) => (b.wicket ? "W" : b.runs + b.extras + (b.extra ? " " + b.extra : ""))).join(", ")}.` +
+      `Last ${slice.length}: ${slice.map((b) => (b.wicket ? "W" : b.runs + b.extras + (b.extra ? ` ${b.extra}` : ""))).join(", ")}.` +
       asOf
     );
   }

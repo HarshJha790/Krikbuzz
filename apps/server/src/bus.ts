@@ -81,7 +81,7 @@ export async function bus(
     },
     async limit(user) {
       const accepted = await pub.eval(windowScript, {
-        keys: [channel + ":limit:" + user],
+        keys: [`${channel}:limit:${user}`],
         arguments: [randomUUID()],
       });
       if (!accepted) fail(429, "Too many messages. Try again shortly.");

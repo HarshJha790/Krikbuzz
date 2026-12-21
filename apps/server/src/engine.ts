@@ -101,5 +101,6 @@ export function deliver(prev: State, forced?: Play) {
         score: { ...score, overRuns: complete ? 0 : score.overRuns },
         freeHit: p.extra === "no-ball" || (!legal && prev.freeHit),
       };
+  if (ended && !score.finished) next.score.first = { runs, wickets, overs: score.overs };
   return { facts, score, next, complete: complete || ended };
 }

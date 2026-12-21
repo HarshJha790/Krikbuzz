@@ -1,1 +1,1 @@
-{"files":{"includes":["**/*.ts","**/*.tsx","!!**/dist","!!**/node_modules"]},"formatter":{"indentStyle":"space","lineWidth":105}}
+{"files":{"includes":["**/*.ts","**/*.tsx","**/*.css","!!**/dist","!!**/node_modules"]},"formatter":{"indentStyle":"space","lineWidth":105}}

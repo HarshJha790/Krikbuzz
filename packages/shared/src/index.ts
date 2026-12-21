@@ -32,6 +32,7 @@ export type Score = {
   overs: string;
   rate: number;
   target?: number;
+  first?: { runs: number; wickets: number; overs: string };
   required?: number;
   overRuns: number;
   ended: boolean;

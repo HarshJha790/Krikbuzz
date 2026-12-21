@@ -15,10 +15,10 @@ export async function blocked(text: string, ai: LLMProvider) {
     .replace(/(.)\1+/g, "$1");
   const compact = cleaned.replace(/[^a-z]/g, "");
   if (
-    /fuck|shit|bitch|as+hole|bastard|dickhead|motherf|cunt|idiot|moron|loser|stupid|trashplayer|kilyourself|kilyou|niger|ch[uoo]+tiy|madar?ch[oau]d|bhenchod|behenchod|bhosd|harami|gandu|bakchod|randi/.test(
+    /fuck|bitch|as+hole|bastard|dickhead|motherf|cunt|idiot|moron|loser|stupid|trashplayer|kilyourself|kilyou|niger|ch[uo]+tiy|madar?ch[oau]d|bhenchod|behenchod|bhosd|harami|gandu|bakchod|randi/.test(
       compact,
     ) ||
-    /\b(bc|mc|bkl|bsdk|kys|stfu)\b|चूतिया|मादरचोद|बहनचोद/.test(cleaned)
+    /\b(bc|mc|bkl|bsdk|kys|stfu|sh[i1]t|s[ ._-]+h[ ._-]+i[ ._-]+t)\b|चूतिया|मादरचोद|बहनचोद/.test(cleaned)
   )
     return true;
   const verdict = z
