@@ -1,3 +1,4 @@
+import { hub } from "./hub";
 import Fastify from "fastify";
 import helmet from "@fastify/helmet";
 import jwt from "@fastify/jwt";
@@ -24,7 +25,8 @@ export async function createApp(schema = "public") {
   await app.register(jwt, { secret });
   await auth(app, db);
   app.get("/api/health", async () => ({ status: "ok" }));
-  const sim = simulator(db, () => {});
+  const publish = hub(app, db);
+  const sim = simulator(db, publish);
   if (schema === "public") {
     const stop = sim.start();
     app.addHook("onClose", async () => stop());

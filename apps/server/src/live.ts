@@ -83,17 +83,15 @@ export function simulator(db: Database, publish: (ball: Ball) => void) {
         commentary: line.line,
         source: line.source as Ball["source"],
       };
-      await tx
-        .insert(balls)
-        .values({
-          matchId: "demo",
-          cycle,
-          seq,
-          innings: facts.innings,
-          over: facts.over,
-          legal: facts.legal,
-          data,
-        });
+      await tx.insert(balls).values({
+        matchId: "demo",
+        cycle,
+        seq,
+        innings: facts.innings,
+        over: facts.over,
+        legal: facts.legal,
+        data,
+      });
       await tx
         .update(matches)
         .set({ seq, cycle, state: { next, score, time: timestamp } })
