@@ -16,3 +16,51 @@ export const prediction = z.object({
   bucket: z.enum(buckets),
 });
 export type Prediction = z.infer<typeof prediction>;
+export const teams = ["Mumbai Tigers", "Delhi Falcons"] as const;
+export type Play = {
+  runs: number;
+  extra?: "wide" | "no-ball" | "bye" | "leg-bye";
+  extras: number;
+  wicket?: "bowled" | "caught";
+};
+export type Score = {
+  innings: number;
+  legalBalls: number;
+  runs: number;
+  wickets: number;
+  overs: string;
+  rate: number;
+  target?: number;
+  required?: number;
+  overRuns: number;
+  ended: boolean;
+  finished: boolean;
+};
+export type Facts = Play & {
+  innings: number;
+  over: number;
+  ball: number;
+  batter: string;
+  nonStriker: string;
+  bowler: string;
+  playerOut?: string;
+  legal: boolean;
+};
+export type Ball = Facts & {
+  type: "ball";
+  matchId: string;
+  seq: number;
+  cycle: number;
+  timestamp: number;
+  score: Score;
+  commentary: string;
+  source: "template" | "llm";
+  key: string;
+};
+export type Match = { id: string; seq: number; cycle: number; score: Score; recent: Ball[] };
+export function nextOver(s: Score) {
+  if (s.finished) return null;
+  if (s.ended) return { innings: 2, over: 1 };
+  const over = Math.floor(s.legalBalls / 6) + 2;
+  return over > 20 ? null : { innings: s.innings, over };
+}

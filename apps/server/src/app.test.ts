@@ -30,3 +30,10 @@ test("health, fan-only signup, duplicate, login and server roles", async () => {
   expect((await post("matches/demo/simulate", {})).statusCode).toBe(401);
   expect((await post("matches/demo/simulate", {}, token)).statusCode).toBe(403);
 });
+test("committed score and strictly exclusive history", async () => {
+  await server.sim.step(false);
+  const second = await server.sim.step(false);
+  expect((await server.app.inject("/api/matches/demo/balls?since=1")).json().balls).toEqual([second]);
+  expect((await server.app.inject("/api/matches")).json()[0].score).toEqual(second?.score);
+  expect((await server.app.inject("/api/matches/x/balls")).statusCode).toBe(404);
+});

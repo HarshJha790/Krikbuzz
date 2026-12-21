@@ -4,7 +4,7 @@ import jwt from "@fastify/jwt";
 import { z } from "zod";
 import { auth, identity, fail } from "./auth";
 import { connect } from "./db";
-import { matches } from "./schema";
+import { current, history, simulator } from "./live";
 
 export async function createApp(schema = "public") {
   const app = Fastify({ bodyLimit: 8192 });
@@ -24,7 +24,18 @@ export async function createApp(schema = "public") {
   await app.register(jwt, { secret });
   await auth(app, db);
   app.get("/api/health", async () => ({ status: "ok" }));
-  app.get("/api/matches", async () => db.select().from(matches));
+  const sim = simulator(db, () => {});
+  if (schema === "public") {
+    const stop = sim.start();
+    app.addHook("onClose", async () => stop());
+  }
+  app.get("/api/matches", async () => [await current(db)]);
+  app.get("/api/matches/:id/balls", async (req) => {
+    const { since } = z
+      .object({ since: z.coerce.number().int().nonnegative().default(0) })
+      .parse(req.query);
+    return { balls: await history(db, since) };
+  });
   app.addHook("onRequest", async (req) => {
     if (
       req.url.startsWith("/api/matches/") &&
@@ -34,7 +45,14 @@ export async function createApp(schema = "public") {
   });
   app.post("/api/matches/:id/simulate", async (req) => {
     await identity(db, req, true);
-    return { ok: true };
+    const { balls } = z.object({ balls: z.int().min(1).max(30).default(1) }).parse(req.body ?? {});
+    const result = [];
+    for (let i = 0; i < balls; i++) {
+      const ball = await sim.step(false);
+      if (!ball) fail(409, "Simulator busy");
+      result.push(ball);
+    }
+    return { balls: result };
   });
-  return { app, db };
+  return { app, db, sim };
 }
