@@ -1,0 +1,32 @@
+import { beforeAll, afterAll, test, expect } from "vitest";
+import { randomUUID } from "node:crypto";
+import { createApp } from "./app";
+import type { Session } from "shared";
+if (!process.env.DATABASE_URL) process.loadEnvFile();
+let server: Awaited<ReturnType<typeof createApp>>;
+let token: string;
+beforeAll(async () => {
+  server = await createApp("test_" + randomUUID().replaceAll("-", ""));
+});
+afterAll(async () => server?.app.close());
+function post(path: string, payload: object, auth = "") {
+  return server.app.inject({
+    method: "POST",
+    url: "/api/" + path,
+    payload,
+    headers: auth ? { authorization: "Bearer " + auth } : {},
+  });
+}
+test("health, fan-only signup, duplicate, login and server roles", async () => {
+  expect((await server.app.inject("/api/health")).json()).toEqual({ status: "ok" });
+  const data = { name: "Jay", email: "jay@example.com", password: "abcde12345", role: "admin" };
+  expect((await post("auth/signup", {})).statusCode).toBe(400);
+  const signed = (await post("auth/signup", data)).json<Session>();
+  expect(signed.user.role).toBe("fan");
+  expect(signed.user).not.toHaveProperty("hash");
+  expect((await post("auth/signup", data)).statusCode).toBe(409);
+  expect((await post("auth/login", { ...data, password: "badpass123" })).statusCode).toBe(401);
+  token = (await post("auth/login", data)).json<Session>().token;
+  expect((await post("matches/demo/simulate", {})).statusCode).toBe(401);
+  expect((await post("matches/demo/simulate", {}, token)).statusCode).toBe(403);
+});

@@ -1,0 +1,81 @@
+import {
+  pgTable,
+  text,
+  uuid,
+  integer,
+  jsonb,
+  primaryKey,
+  uniqueIndex,
+  timestamp,
+  boolean,
+} from "drizzle-orm/pg-core";
+const matchId = () =>
+  text("match_id")
+    .notNull()
+    .references(() => matches.id);
+const time = () => timestamp("created_at", { withTimezone: true }).defaultNow().notNull();
+const uid = () =>
+  uuid("user_id")
+    .notNull()
+    .references(() => users.id);
+export const users = pgTable("users", {
+  id: uuid().defaultRandom().primaryKey(),
+  email: text().notNull().unique(),
+  name: text().notNull(),
+  hash: text().notNull(),
+  role: text().$type<"fan" | "admin">().notNull().default("fan"),
+});
+export const matches = pgTable("matches", {
+  id: text().primaryKey(),
+  seq: integer().default(0).notNull(),
+  cycle: integer().default(1).notNull(),
+  state: jsonb(),
+});
+export const cycles = pgTable(
+  "match_cycles",
+  {
+    matchId: matchId(),
+    cycle: integer().notNull(),
+    endedAt: timestamp("ended_at", { withTimezone: true }),
+  },
+  (t) => [primaryKey({ columns: [t.matchId, t.cycle] })],
+);
+export const balls = pgTable(
+  "balls",
+  {
+    matchId: matchId(),
+    seq: integer().notNull(),
+    cycle: integer().notNull(),
+    innings: integer().notNull(),
+    over: integer().notNull(),
+    legal: boolean().notNull(),
+    data: jsonb().notNull(),
+    createdAt: time(),
+  },
+  (t) => [primaryKey({ columns: [t.matchId, t.seq] })],
+);
+export const commentary = pgTable("commentary", {
+  key: text().primaryKey(),
+  line: text().notNull(),
+  source: text().notNull(),
+});
+export const predictions = pgTable(
+  "predictions",
+  {
+    userId: uid(),
+    matchId: matchId(),
+    cycle: integer().notNull(),
+    innings: integer().notNull(),
+    over: integer().notNull(),
+    bucket: text().notNull(),
+    points: integer(),
+  },
+  (t) => [uniqueIndex("one_pick").on(t.matchId, t.cycle, t.innings, t.over, t.userId)],
+);
+export const chat = pgTable("chat_messages", {
+  id: uuid().defaultRandom().primaryKey(),
+  matchId: matchId(),
+  userId: uid(),
+  text: text().notNull(),
+  createdAt: time(),
+});

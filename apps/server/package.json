@@ -1,0 +1,5 @@
+{
+ "name":"server","private":true,"type":"module",
+ "dependencies":{"shared":"workspace:*","@fastify/helmet":"^13","@fastify/jwt":"^10","@fastify/static":"^9","fastify":"^5","ws":"^8","pg":"^8","drizzle-orm":"^0.45","bcryptjs":"^3","redis":"^5","zod":"^4"},
+ "devDependencies":{"@types/pg":"^8","drizzle-kit":"^0.31"}
+}
