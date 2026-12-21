@@ -16,7 +16,7 @@ import {
   ArrowUp,
 } from "lucide-react";
 import { type Match, type Session, nextOver } from "shared";
-import { api } from "./api";
+import { api, demo } from "./api";
 import { Score, Feed } from "./Score";
 import "@fontsource-variable/inter/index.css";
 import "@fontsource/barlow-condensed/700-italic.css";
@@ -52,6 +52,13 @@ function useLive() {
       };
       socket.onmessage = ({ data }) => {
         const b = JSON.parse(data);
+        if (b.type === "commentary")
+          client.setQueryData(["match"], (m: Match) => ({
+            ...m,
+            recent: m.recent.map((ball) =>
+              ball.key === b.key ? { ...ball, commentary: b.line, source: "llm" } : ball,
+            ),
+          }));
         if (b.type === "chat")
           client.setQueryData(["chat"], (old?: { messages: Message[] }) =>
             old && !old.messages.some((m) => m.id === b.id)
@@ -166,22 +173,56 @@ const tabs = [
   ["Ask", Sparkles],
 ] as const;
 type Tab = (typeof tabs)[number][0];
-function Ask({ login }: Fan) {
+function Ask({ login, session }: Fan) {
+  const [question, setQuestion] = useState(""),
+    [answer, setAnswer] = useState(""),
+    [busy, setBusy] = useState(false);
+  async function ask(value: string) {
+    setQuestion(value);
+    if (!session) return login();
+    setBusy(true);
+    try {
+      setAnswer((await api<{ answer: string }>(demo + "ask", { question: value }, session)).answer);
+    } catch (e) {
+      setAnswer((e as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
   return (
     <section className="card ask">
       <h2>
         <Sparkles />
         Ask the match
       </h2>
-      <button className="prompt" type="button" onClick={login}>
+      <button
+        className="prompt"
+        disabled={busy}
+        type="button"
+        onClick={() => ask("Who is the top scorer?")}
+      >
         Who is the top scorer?
       </button>
-      <div className="entry">
-        <input aria-label="Question" placeholder="Ask a question…" />
-        <button type="button" aria-label="Ask" onClick={login}>
+      <form
+        className="entry"
+        onSubmit={(e) => {
+          e.preventDefault();
+          ask(question);
+        }}
+      >
+        <input
+          aria-label="Question"
+          value={question}
+          onChange={(e) => setQuestion(e.target.value)}
+          required
+          maxLength={240}
+          placeholder="Ask a question…"
+        />
+        <button type="submit" aria-label="Submit question" disabled={busy}>
           <ArrowUp />
         </button>
-      </div>
+      </form>
+      <p aria-live="polite">{busy ? "Checking the scorecard…" : answer}</p>
     </section>
   );
 }

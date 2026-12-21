@@ -1,3 +1,5 @@
+import { askRoutes } from "./ask";
+import { warm } from "./commentary";
 import { chatRoutes } from "./chat";
 import { provider } from "./provider";
 import { picks } from "./picks";
@@ -37,6 +39,10 @@ export async function createApp(schema = "public") {
   const publish = hub(app, db);
   const ai = provider(schema === "public" ? process.env : {});
   chatRoutes(app, db, publish, ai);
+  askRoutes(app, db, ai);
+  const controller = new AbortController();
+  app.addHook("onClose", async () => controller.abort());
+  void warm(db, ai, publish, controller.signal).catch(console.error);
   const sim = simulator(db, publish);
   if (schema === "public") {
     const stop = sim.start();

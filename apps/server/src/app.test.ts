@@ -65,3 +65,7 @@ test("chat moderation, storage and sliding limit", async () => {
   expect((await send("One more")).statusCode).toBe(429);
   expect((await server.app.inject("/api/matches/demo/chat")).json().messages).toHaveLength(3);
 });
+test("ask from committed balls", async () => {
+  const r = await post("matches/demo/ask", { question: "who is the top scorer?" }, token);
+  expect(r.json().answer).toContain("Top scorer:");
+});

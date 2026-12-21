@@ -1,6 +1,6 @@
-import { points } from "./picks";
+import { factKey } from "./commentary";
 import type { Publish } from "./hub";
-import { createHash } from "node:crypto";
+import { points } from "./picks";
 import { and, eq, gt, desc, sql } from "drizzle-orm";
 import type { Ball, Facts, Match, Score } from "shared";
 import type { Database } from "./db";
@@ -66,7 +66,7 @@ export function simulator(db: Database, publish: Publish) {
         );
       }
       const { facts, score, next, complete } = deliver(prev?.next ?? opening());
-      const key = createHash("sha256").update(JSON.stringify(facts)).digest("hex");
+      const key = factKey(facts);
       await tx
         .insert(commentary)
         .values({ key, line: template(facts), source: "template" })
