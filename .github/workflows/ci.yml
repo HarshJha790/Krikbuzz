@@ -1,0 +1,32 @@
+name: validate
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: cricket
+          POSTGRES_PASSWORD: localdev
+          POSTGRES_DB: krikbuzz
+        ports: ["5432:5432"]
+        options: --health-cmd="pg_isready -U cricket -d krikbuzz" --health-interval=5s --health-retries=10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: sed "s/^JWT_SECRET=$/JWT_SECRET=$(openssl rand -hex 32)/" .env.example > .env
+      - run: pnpm lint && pnpm build && pnpm test
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: |
+          pnpm start &
+          curl -fsS --retry 12 --retry-delay 1 --retry-connrefused http://localhost:3000/api/health
+          pnpm smoke
+          pnpm load

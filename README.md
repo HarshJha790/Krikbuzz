@@ -1,1 +1,54 @@
-# Krikbuzz
+# Krikbuzz Live
+
+A mobile-first simulated T20 match centre. Mumbai Tigers play Delhi Falcons in a repeating, seeded match called `demo`. The React app, JSON API and native WebSocket share a Fastify origin. **Public URL pending deployment.**
+
+## Local development
+
+Use Node 24, pnpm 10 (see packageManager), Docker Compose and OpenSSL. Run at the repository root in a fresh checkout.
+
+```sh
+corepack enable
+pnpm install --frozen-lockfile
+docker compose up -d
+sed "s/^JWT_SECRET=$/JWT_SECRET=$(openssl rand -hex 32)/" .env.example > .env
+pnpm build
+pnpm start
+```
+
+Keep your existing .env if you have one. Wait for PostgreSQL to accept connections before starting. Browse http://localhost:3000. Startup runs the Drizzle migrations, registers demo, optionally seeds the admin and resumes play. For hot reload run `pnpm dev` and `pnpm --filter web dev` in separate shells. Postgres persists in a named volume. The Compose password is for loopback development only.
+
+## Settings
+
+- Set DATABASE_URL to a direct PostgreSQL connection with migration privileges. Use verified TLS for hosted connections. JWT_SECRET must have at least 32 characters. PORT defaults to 3000.
+- ADMIN_EMAIL and ADMIN_PASSWORD are optional together. A pre-existing fan cannot be promoted by setting their email. Signup creates fans. Passwords require 8 characters and at most 72 UTF-8 bytes. Bearer tokens expire after one day.
+- Optional REDIS_URL enables shared fan-out and chat throttling. Use one instance without Redis.
+- To use models, create an API key in Google AI Studio or Groq Console. Set GEMINI_API_KEY and GEMINI_MODEL or GROQ_API_KEY and GROQ_MODEL using a currently available JSON-capable model ID from your account. Set GEMINI_DAILY_LIMIT and GROQ_DAILY_LIMIT to per-process request budgets. Counters reset on restart or UTC day change. Each provider times out after four seconds and pauses for a minute after 429. No key is required for the templates, keyword queries and local moderation. Local filtering is less reliable against obfuscation and context, and can flag harmless text. Configured providers receive chat text, unmatched questions and fictional match facts, never passwords.
+- Keep all secrets server-side in .env or hosting settings. Do not use VITE_ prefixes.
+
+## Verification
+
+```sh
+pnpm lint
+pnpm typecheck
+pnpm test
+pnpm build
+# With the server running
+pnpm exec playwright install chromium  # if system Chromium is unavailable
+pnpm smoke
+pnpm load http://localhost:3000
+```
+
+Tests create and drop random test schemas. Use a development database. Smoke uses BASE_URL if set. Load uses 50 sockets, disconnects one, and checks replay, gaps, duplicates and the one-second live threshold. It compares server emit and client wall clocks. Use synchronized clocks. Replay samples are excluded from live latency. See [architecture](docs/ARCHITECTURE.md) and [spec](docs/SPEC.md) for the contract.
+
+## Assumptions
+
+- Innings and overs in requests start at 1. The display uses completed legal overs plus balls. Illegal deliveries share the next legal delivery label. Their runs still count. Only the next unstarted over accepts picks, including the short interval between overs. An exact bucket scores 10, either adjacent bucket scores 3, otherwise 0. Rankings span cycles, ties sort by user ID. The public leaderboard returns the top 100 plus me and recent picks when authenticated.
+- GET /api/matches returns an array with score and 30 recent deliveries. GET /api/matches/demo/balls?since=0 returns ascending retained history. WS /ws?matchId=demo without since is live only. since=0 replays all retained history. Finished cycles older than 24 hours are pruned on loop rollover. Scores reset on a new cycle but seq never resets. The client keeps the most recent 30 deliveries.
+- Writes require Bearer auth except signup and login. Admin simulate accepts an optional balls count from 1 to 30, default 1. GET chat returns the latest 50 messages. Chat attempts including blocked messages count toward the sliding limit.
+- Ask defaults to the current innings of the current cycle. Specify first or second innings, or a full fictional player name. Best bowler means most wickets. Last N balls includes illegal deliveries. The engine models wides, no-balls, byes, leg byes, caught and bowled dismissals. It does not simulate reviews, run-outs, rain or super overs.
+
+## Deployment
+
+Review current [Render plans](https://render.com/docs/free) and [Neon terms](https://neon.com/docs/introduction/plans) first. The supplied Render Blueprint proposes a **paid** always-on Starter service in Singapore. No service is provisioned by this repository. An idle-sleeping instance pauses the simulator. An external health check only helps where permitted and does not guarantee uptime. Use always-on compute for the demo. Check Neon compute and storage costs for continuous writes.
+
+Create a Neon project in a nearby region, preferably Singapore, and use its direct connection string with verified TLS. Connect this repository to Render, review render.yaml and supply the database and admin settings securely. Configure optional providers in the dashboard. Check /api/health, run pnpm load with the public HTTPS origin, then BASE_URL=https://HOST pnpm smoke. These public checks require a deployed instance.
