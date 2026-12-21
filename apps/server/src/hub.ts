@@ -81,7 +81,7 @@ export function hub(app: FastifyInstance, db: Database) {
   const publish: Publish = (event) => {
     const frame = {
       seq: event.type === "ball" ? Number(event.seq) : undefined,
-      text: JSON.stringify({ ...event, emittedAt: Date.now() }),
+      text: JSON.stringify({ emittedAt: Date.now(), ...event }),
     };
     for (const send of clients.values()) send(frame);
   };

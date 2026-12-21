@@ -58,7 +58,14 @@ export type Ball = Facts & {
   source: "template" | "llm";
   key: string;
 };
-export type Match = { id: string; seq: number; cycle: number; score: Score; recent: Ball[] };
+export type Match = {
+  summary?: string[];
+  id: string;
+  seq: number;
+  cycle: number;
+  score: Score;
+  recent: Ball[];
+};
 export function nextOver(s: Score) {
   if (s.finished) return null;
   if (s.ended) return { innings: 2, over: 1 };

@@ -1,3 +1,5 @@
+import { withSummary } from "./summary";
+import { bus } from "./bus";
 import { askRoutes } from "./ask";
 import { warm } from "./commentary";
 import { chatRoutes } from "./chat";
@@ -36,14 +38,19 @@ export async function createApp(schema = "public") {
   await auth(app, db);
   picks(app, db);
   app.get("/api/health", async () => ({ status: "ok" }));
-  const publish = hub(app, db);
+  const { publish, limit } = await bus(
+    app,
+    db,
+    hub(app, db),
+    schema === "public" ? process.env.REDIS_URL : undefined,
+  );
   const ai = provider(schema === "public" ? process.env : {});
-  chatRoutes(app, db, publish, ai);
+  chatRoutes(app, db, publish, ai, limit);
   askRoutes(app, db, ai);
   const controller = new AbortController();
   app.addHook("onClose", async () => controller.abort());
   void warm(db, ai, publish, controller.signal).catch(console.error);
-  const sim = simulator(db, publish);
+  const sim = simulator(db, withSummary(db, ai, publish));
   if (schema === "public") {
     const stop = sim.start();
     app.addHook("onClose", async () => stop());

@@ -52,6 +52,10 @@ function useLive() {
       };
       socket.onmessage = ({ data }) => {
         const b = JSON.parse(data);
+        if (b.type === "summary")
+          client.setQueryData(["match"], (m: Match) =>
+            m.cycle === b.cycle ? { ...m, summary: b.lines } : m,
+          );
         if (b.type === "commentary")
           client.setQueryData(["match"], (m: Match) => ({
             ...m,
@@ -72,6 +76,7 @@ function useLive() {
               ? prev
               : {
                   id: "demo",
+                  summary: prev.cycle === b.cycle ? prev.summary : undefined,
                   seq: b.seq,
                   cycle: b.cycle,
                   score: b.score,

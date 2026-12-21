@@ -83,6 +83,14 @@ export function Feed({ match }: { match: Match }) {
   const list = match.recent.filter((b) => b.cycle === match.cycle).reverse();
   return (
     <div className="feed">
+      {match.summary && (
+        <details>
+          <summary>Innings highlights</summary>
+          {match.summary.map((line) => (
+            <p key={line}>{line}</p>
+          ))}
+        </details>
+      )}
       {list.length === 0 && <p>Waiting for the first delivery…</p>}
       {list.map((b) => (
         <article key={b.seq} className="delivery flex items-center">

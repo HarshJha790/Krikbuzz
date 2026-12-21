@@ -1,3 +1,4 @@
+import { cycleBalls, highlights } from "./ask";
 import { factKey } from "./commentary";
 import type { Publish } from "./hub";
 import { points } from "./picks";
@@ -41,8 +42,11 @@ export async function history(
 export async function current(db: Database): Promise<Match> {
   const recent = await history(db, 0, true);
   const last = recent.at(-1);
+  const completed = last?.score.ended ? last.innings : last?.innings === 2 ? 1 : 0;
+  const prior = completed ? await cycleBalls(db, completed, last?.cycle) : [];
   return {
     id: "demo",
+    summary: prior.length ? highlights(prior) : undefined,
     seq: last?.seq ?? 0,
     cycle: last?.cycle ?? 1,
     score: last?.score ?? opening().score,

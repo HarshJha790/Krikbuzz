@@ -79,3 +79,11 @@ test("provider switches on 429 and respects budgets", async () => {
   expect(await ai.json("test", {})).toBeNull();
   expect(calls).toHaveLength(2);
 });
+import { summary } from "./summary";
+test("only three verified highlights survive a bad summary response", async () => {
+  const lines = await summary(list, mock({ lines: ["100 wickets", "fake", "fake"] }));
+  expect(lines).toHaveLength(3);
+  expect(lines[0]).toContain("15/1");
+  expect(lines[1]).toContain("Kabir Sen");
+  expect(lines[2]).toContain("Raj Lal");
+});
