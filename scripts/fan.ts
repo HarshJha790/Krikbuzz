@@ -1,0 +1,44 @@
+import { randomUUID } from "node:crypto";
+import { chromium } from "playwright";
+import { existsSync } from "node:fs";
+import { createApp } from "../apps/server/src/app";
+if (!process.env.DATABASE_URL) process.loadEnvFile();
+const { app, sim } = await createApp("test_" + randomUUID().replaceAll("-", ""));
+const origin = await app.listen({ port: 0, host: "127.0.0.1" });
+const browser = await chromium.launch({
+  executablePath: existsSync("/usr/bin/chromium") ? "/usr/bin/chromium" : undefined,
+});
+try {
+  await sim.step(false);
+  const page = await browser.newPage({ viewport: { width: 360, height: 760 } });
+  page.setDefaultTimeout(6000);
+  const click = (name: string) => page.getByRole("button", { name, exact: true }).click();
+  await page.goto(origin);
+  await click("Sign in");
+  await click("New here? Create account");
+  await page.getByLabel("Name", { exact: true }).fill("Riya");
+  await page.getByLabel("Email").fill("riya@example.test");
+  await page.getByLabel("Password").fill(randomUUID());
+  await click("Sign up");
+  await page.getByText("Sign out").waitFor();
+  await click("Predict");
+  await page.locator(".buckets button").nth(1).click();
+  await click("Lock prediction");
+  await page.getByText("Prediction locked").waitFor();
+  let ball = await sim.step(false);
+  while (ball && ball.score.legalBalls < 12) ball = await sim.step(false);
+  await page.getByText(/points$/).waitFor();
+  await click("Leaderboard");
+  await page.getByText(/Your rank #1/).waitFor();
+  await click("Chat");
+  await page.getByLabel("Chat message").fill("What a shot!");
+  await click("Send");
+  await page.getByText("What a shot!").waitFor();
+  await click("Ask");
+  await click("Who is the top scorer?");
+  await page.getByText(/^Top scorer:/).waitFor();
+  console.log("Fan signup, prediction, settlement, ranking, chat and Ask passed");
+} finally {
+  await browser.close();
+  await app.close();
+}

@@ -9,7 +9,7 @@
  "typecheck":"tsc --noEmit",
  "test":"vitest run --no-file-parallelism",
  "load":"tsx scripts/load-test.ts",
- "smoke":"tsx scripts/mobile.ts"
+ "smoke":"tsx scripts/mobile.ts","fan":"tsx scripts/fan.ts"
  },
  "devDependencies":{"@biomejs/biome":"^2.3.0","@types/node":"^24","@types/ws":"^8","playwright":"^1.56","tsx":"^4.20","typescript":"^5.9","vitest":"^4","ws":"^8"}
 }

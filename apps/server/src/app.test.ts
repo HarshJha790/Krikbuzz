@@ -69,3 +69,20 @@ test("ask from committed balls", async () => {
   const r = await post("matches/demo/ask", { question: "who is the top scorer?" }, token);
   expect(r.json().answer).toContain("Top scorer:");
 });
+import { users } from "./schema";
+import { subscription } from "./push";
+test("promotions are checked in the database and admin advances are capped", async () => {
+  await server.db.update(users).set({ role: "admin" });
+  const path = "matches/demo/simulate";
+  expect((await post(path, { balls: 31 }, token)).statusCode).toBe(400);
+  const result = await post(path, { balls: 2 }, token);
+  expect(result.json().balls).toHaveLength(2);
+  expect(result.json().balls[1].seq).toBe(result.json().balls[0].seq + 1);
+});
+test("push subscriptions require a trusted HTTPS push service", () => {
+  const keys = { auth: "a".repeat(22), p256dh: "b".repeat(87) };
+  expect(
+    subscription.safeParse({ endpoint: "https://fcm.googleapis.com/push/test", keys }).success,
+  ).toBe(true);
+  expect(subscription.safeParse({ endpoint: "https://localhost:3000/", keys }).success).toBe(false);
+});

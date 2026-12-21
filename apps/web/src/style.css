@@ -133,3 +133,4 @@ aside .card{margin-top:12px;padding:20px}
 .messages time{font-size:11px;color:var(--dim)}
 .messages p{color:#34324d}
 .feed details{padding:14px 24px;background:#f7f5ff;color:var(--violet);font-size:14px;font-weight:600}.feed summary{cursor:pointer}.feed details p{font-weight:450}
+.entry .mic{background:#f4f1ff;color:var(--violet)}

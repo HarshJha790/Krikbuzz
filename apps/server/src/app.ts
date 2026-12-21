@@ -1,3 +1,4 @@
+import { notifications } from "./push";
 import { withSummary } from "./summary";
 import { bus } from "./bus";
 import { askRoutes } from "./ask";
@@ -50,7 +51,10 @@ export async function createApp(schema = "public") {
   const controller = new AbortController();
   app.addHook("onClose", async () => controller.abort());
   void warm(db, ai, publish, controller.signal).catch(console.error);
-  const sim = simulator(db, withSummary(db, ai, publish));
+  const sim = simulator(
+    db,
+    notifications(app, db, withSummary(db, ai, publish), schema === "public" ? process.env : {}),
+  );
   if (schema === "public") {
     const stop = sim.start();
     app.addHook("onClose", async () => stop());

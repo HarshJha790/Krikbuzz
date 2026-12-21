@@ -79,3 +79,10 @@ export const chat = pgTable("chat_messages", {
   text: text().notNull(),
   createdAt: time(),
 });
+export const subscriptions = pgTable("subscriptions", {
+  userId: uid().primaryKey(),
+  endpoint: text().notNull(),
+  auth: text().notNull(),
+  p256dh: text().notNull(),
+  lastSent: timestamp("last_sent", { withTimezone: true }),
+});

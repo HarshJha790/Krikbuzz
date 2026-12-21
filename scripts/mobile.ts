@@ -26,6 +26,16 @@ try {
   await page.keyboard.press("Escape");
   await page.setViewportSize({ width: 1360, height: 900 });
   await page.screenshot({ path: "/tmp/desktop.png" });
+  await page.evaluate(async () => {
+    await navigator.serviceWorker.ready;
+  });
+  await page.context().setOffline(true);
+  await page.reload();
+  await page.locator(".delivery").first().waitFor({ timeout: 5000 });
+  await page.getByText(/last saved score/).waitFor({ timeout: 5000 });
+  await page.context().setOffline(false);
+  await page.locator(".hero .live").filter({ hasText: "LIVE" }).waitFor({ timeout: 6000 });
+  console.log("Offline score and reconnect passed");
   assert.deepEqual(errors, []);
   console.log("Mobile live update, width and dialog passed");
 } finally {

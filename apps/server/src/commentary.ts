@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { inArray } from "drizzle-orm";
 import { z } from "zod";
-import { type Facts } from "shared";
+import type { Facts } from "shared";
 import { deliver, opening } from "./engine";
 import { commentary } from "./schema";
 import type { Database } from "./db";

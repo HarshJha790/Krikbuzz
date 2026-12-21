@@ -1,0 +1,62 @@
+/// <reference lib="webworker" />
+const worker = self as unknown as ServiceWorkerGlobalScope;
+const version = "krikbuzz-v1";
+worker.addEventListener("install", (event) =>
+  event.waitUntil(
+    (async () => {
+      const cache = await caches.open(version);
+      const index = await fetch("/", { cache: "reload" });
+      const html = await index.clone().text();
+      const assets = [...html.matchAll(/(?:href|src)="(\/assets\/[^"]+)"/g)].map((m) => m[1]);
+      await cache.addAll([
+        ...assets,
+        "/stadium.svg",
+        "/ball.svg",
+        "/tiger.svg",
+        "/falcon.svg",
+        "/mark.svg",
+        "/manifest.webmanifest",
+      ]);
+      await cache.put("/", index);
+      await worker.skipWaiting();
+    })(),
+  ),
+);
+worker.addEventListener("activate", (event) => event.waitUntil(worker.clients.claim()));
+worker.addEventListener("fetch", (event) => {
+  const request = event.request,
+    url = new URL(request.url);
+  if (
+    request.method !== "GET" ||
+    url.origin !== worker.location.origin ||
+    url.pathname.startsWith("/api/")
+  )
+    return;
+  event.respondWith(
+    (async () => {
+      const cache = await caches.open(version);
+      try {
+        const response = await fetch(request);
+        if (response.ok) await cache.put(request, response.clone());
+        return response;
+      } catch {
+        return (await cache.match(request)) ?? Response.error();
+      }
+    })(),
+  );
+});
+worker.addEventListener("push", (event) => {
+  const body = event.data?.json().text;
+  event.waitUntil(
+    worker.registration.showNotification("Wicket! · Krikbuzz Live", {
+      body,
+      tag: "wicket",
+      icon: "/mark.svg",
+    }),
+  );
+});
+worker.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  event.waitUntil(worker.clients.openWindow("/"));
+});
+export {};

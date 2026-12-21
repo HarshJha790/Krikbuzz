@@ -35,6 +35,7 @@ pnpm build
 # With the server running
 pnpm exec playwright install chromium  # if system Chromium is unavailable
 pnpm smoke
+pnpm fan  # isolated local fan journey against the built app
 pnpm load http://localhost:3000
 ```
 
@@ -54,3 +55,9 @@ Review current [Render plans](https://render.com/docs/free) and [Neon terms](htt
 Create a Neon project in a nearby region, preferably Singapore, and use its direct connection string with verified TLS. Connect this repository to Render, review render.yaml and supply the database and admin settings securely. Configure optional providers in the dashboard. Check /api/health, run pnpm load with the public HTTPS origin, then BASE_URL=https://HOST pnpm smoke. These public checks require a deployed instance.
 
 To exercise two local instances, start with REDIS_URL=redis://127.0.0.1:6379 in both shells. Set PORT=3001 for the second process. Run `pnpm load http://localhost:3000 http://localhost:3001`. The clients alternate between origins.
+
+## Browser extras
+
+The production build installs a service worker over HTTPS or localhost. After one connected visit it can reload the shell and the last saved public score and recent deliveries offline. Network features resume after reconnection. On browsers exposing SpeechRecognition, the microphone populates the Ask input for review before sending. Browser speech services may process audio remotely.
+
+For opt-in Web Push, generate a VAPID keypair locally with `pnpm --filter server exec web-push generate-vapid-keys`. Set VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY and a VAPID_SUBJECT contact such as a mailto URI. Restart, sign in and select the notification bell. The server allows Chrome, Firefox and Apple push endpoints, stores one subscription per fan and sends at most one wicket alert per five minutes. Turn off alerts before signing out of a shared device. Real push delivery needs browser permission and outbound provider access.

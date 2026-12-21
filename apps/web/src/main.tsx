@@ -1,3 +1,5 @@
+/// <reference types="vite/client" />
+import { Alerts, Voice } from "./Extras";
 import { Chat } from "./Chat";
 import type { Message } from "shared";
 import { Predict, BoardView, type Fan } from "./Predict";
@@ -22,16 +24,33 @@ import "@fontsource-variable/inter/index.css";
 import "@fontsource/barlow-condensed/700-italic.css";
 import "./style.css";
 
+if (import.meta.env.PROD && "serviceWorker" in navigator)
+  navigator.serviceWorker.register("/sw.js").catch(() => console.warn("Offline cache unavailable"));
 const client = new QueryClient({
   defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: false } },
 });
 function useLive() {
   const query = useQuery({
     queryKey: ["match"],
-    queryFn: async () => (await api<Match[]>("matches"))[0],
+    networkMode: "always",
+    queryFn: async () => {
+      try {
+        return (await api<Match[]>("matches"))[0];
+      } catch (error) {
+        const saved = localStorage.getItem("lastMatch");
+        if (saved) return JSON.parse(saved) as Match;
+        throw error;
+      }
+    },
     staleTime: Infinity,
   });
   const [online, setOnline] = useState(false);
+  useEffect(() => {
+    if (query.data)
+      try {
+        localStorage.setItem("lastMatch", JSON.stringify(query.data));
+      } catch {}
+  }, [query.data]);
   const ready = query.isSuccess;
   useEffect(() => {
     if (!ready) return;
@@ -40,6 +59,10 @@ function useLive() {
       socket: WebSocket,
       timer: number;
     function connect() {
+      if (!navigator.onLine) {
+        timer = window.setTimeout(connect, 1000);
+        return;
+      }
       const seq = client.getQueryData<Match>(["match"])?.seq;
       socket = new WebSocket(
         `${location.protocol === "https:" ? "wss" : "ws"}://${location.host}/ws?matchId=demo&since=${seq}`,
@@ -223,6 +246,7 @@ function Ask({ login, session }: Fan) {
           maxLength={240}
           placeholder="Ask a question…"
         />
+        <Voice setQuestion={setQuestion} report={setAnswer} />{" "}
         <button type="submit" aria-label="Submit question" disabled={busy}>
           <ArrowUp />
         </button>
@@ -257,6 +281,7 @@ function App() {
             <Radio size={18} />
             Match centre
           </span>
+          <Alerts {...fan} />{" "}
           <button className="signin" type="button" onClick={() => (session ? save(null) : login())}>
             <LogIn size={16} />
             {session ? "Sign out" : "Sign in"}
@@ -278,7 +303,9 @@ function App() {
           <>
             <Score match={match} online={online} />
             <div aria-live="polite">
-              {!online && <p className="notice">Reconnecting to the live feed…</p>}
+              {!online && (
+                <p className="notice">Offline · Showing the last saved score. Reconnecting…</p>
+              )}
             </div>
             <div className="layout" data-tab={tab}>
               <div className="card left">
