@@ -37,3 +37,23 @@ test("committed score and strictly exclusive history", async () => {
   expect((await server.app.inject("/api/matches")).json()[0].score).toEqual(second?.score);
   expect((await server.app.inject("/api/matches/x/balls")).statusCode).toBe(404);
 });
+import { points } from "./picks";
+test("one pick under contention, no late entry and correct award", async () => {
+  const path = "matches/demo/predictions",
+    pick = { innings: 1, over: 2, bucket: "6-10" };
+  expect((await post(path, { ...pick, over: 1 }, token)).statusCode).toBe(409);
+  expect(
+    (await Promise.all([post(path, pick, token), post(path, pick, token)]))
+      .map((r) => r.statusCode)
+      .sort(),
+  ).toEqual([200, 409]);
+  let last = await server.sim.step(false);
+  while (last && last.score.legalBalls < 12) last = await server.sim.step(false);
+  expect((await post(path, pick, token)).statusCode).toBe(409);
+  expect((await server.app.inject("/api/matches/demo/leaderboard")).json().leaderboard[0]).toMatchObject(
+    { rank: 1, points: points(last?.score.overRuns ?? 0)[1] },
+  );
+  expect(points(5)).toEqual([10, 3, 0]);
+  expect(points(6)).toEqual([3, 10, 3]);
+  expect(points(11)).toEqual([0, 3, 10]);
+});

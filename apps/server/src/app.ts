@@ -1,3 +1,4 @@
+import { picks } from "./picks";
 import serve from "@fastify/static";
 import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -29,6 +30,7 @@ export async function createApp(schema = "public") {
   if (existsSync(root)) await app.register(serve, { root });
   await app.register(jwt, { secret });
   await auth(app, db);
+  picks(app, db);
   app.get("/api/health", async () => ({ status: "ok" }));
   const publish = hub(app, db);
   const sim = simulator(db, publish);

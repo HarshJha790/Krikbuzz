@@ -1,3 +1,4 @@
+import { Predict, BoardView, type Fan } from "./Predict";
 import { useState, useRef, useEffect, type FormEvent } from "react";
 import { createRoot } from "react-dom/client";
 import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
@@ -11,9 +12,8 @@ import {
   X,
   Activity,
   ArrowUp,
-  LockKeyhole,
 } from "lucide-react";
-import { type Match, type Session, nextOver, buckets } from "shared";
+import { type Match, type Session, nextOver } from "shared";
 import { api } from "./api";
 import { Score, Feed } from "./Score";
 import "@fontsource-variable/inter/index.css";
@@ -44,10 +44,12 @@ function useLive() {
       );
       socket.onopen = () => {
         setOnline(true);
+        client.invalidateQueries({ queryKey: ["board"] });
         retries = 0;
       };
       socket.onmessage = ({ data }) => {
         const b = JSON.parse(data);
+        if (b.type === "prediction_result") client.invalidateQueries({ queryKey: ["board"] });
         if (b.type === "ball") {
           client.setQueryData(["match"], (prev: Match) =>
             prev.seq >= b.seq
@@ -155,31 +157,6 @@ const tabs = [
   ["Ask", Sparkles],
 ] as const;
 type Tab = (typeof tabs)[number][0];
-type Fan = { session: Session | null; login: () => void; match: Match };
-function Predict({ match, login }: Fan) {
-  const next = nextOver(match.score);
-  return (
-    <section className="card predict">
-      <h2>
-        <Target />
-        Predict the over
-      </h2>
-      <p>How many runs in over {next?.over}?</p>
-      <div className="buckets">
-        {buckets.map((v) => (
-          <button type="button" key={v} onClick={login}>
-            {v}
-            <small>runs</small>
-          </button>
-        ))}
-      </div>
-      <button type="button" className="primary" onClick={login}>
-        <LockKeyhole size={16} />
-        Lock prediction
-      </button>
-    </section>
-  );
-}
 function Ask({ login }: Fan) {
   return (
     <section className="card ask">
@@ -263,17 +240,12 @@ function App() {
                     </button>
                   ))}
                 </nav>
+                {tab === "Leaderboard" && <BoardView session={session} />}
                 {tab === "Feed" && <Feed match={match} />}
               </div>
               <aside>
                 <Predict
-                  key={
-                    match.cycle +
-                    "-" +
-                    match.score.innings +
-                    "-" +
-                    Math.floor(match.score.legalBalls / 6)
-                  }
+                  key={JSON.stringify([session?.user.id, match.cycle, nextOver(match.score)])}
                   {...fan}
                   match={match}
                 />

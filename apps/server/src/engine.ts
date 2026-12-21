@@ -78,6 +78,7 @@ export function deliver(prev: State, forced?: Play) {
   const ended = wickets === 10 || legalBalls === 120 || runs >= (s.target ?? Infinity);
   const score: Score = {
     ...s,
+    deliveryOver: over,
     legalBalls,
     runs,
     wickets,

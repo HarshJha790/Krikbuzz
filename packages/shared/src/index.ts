@@ -26,6 +26,7 @@ export type Play = {
 export type Score = {
   innings: number;
   legalBalls: number;
+  deliveryOver?: number;
   runs: number;
   wickets: number;
   overs: string;
@@ -61,6 +62,12 @@ export type Match = { id: string; seq: number; cycle: number; score: Score; rece
 export function nextOver(s: Score) {
   if (s.finished) return null;
   if (s.ended) return { innings: 2, over: 1 };
-  const over = Math.floor(s.legalBalls / 6) + 2;
+  const over = (s.deliveryOver ?? Math.ceil(s.legalBalls / 6)) + 1;
   return over > 20 ? null : { innings: s.innings, over };
 }
+export type Rank = { id: string; name: string; points: number; rank: number };
+export type Board = {
+  leaderboard: Rank[];
+  me: Rank | null;
+  picks: (Prediction & { cycle: number; points: number | null })[];
+};

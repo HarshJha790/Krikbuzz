@@ -1,3 +1,5 @@
+import { points } from "./picks";
+import type { Publish } from "./hub";
 import { createHash } from "node:crypto";
 import { and, eq, gt, desc, sql } from "drizzle-orm";
 import type { Ball, Facts, Match, Score } from "shared";
@@ -47,11 +49,10 @@ export async function current(db: Database): Promise<Match> {
     recent,
   };
 }
-export function simulator(db: Database, publish: (ball: Ball) => void) {
+export function simulator(db: Database, publish: Publish) {
   async function step(auto: boolean) {
     const ball = await db.transaction(async (tx) => {
-      const lock = await tx.execute(sql`select pg_try_advisory_xact_lock(7022) as ok`);
-      if (!lock.rows[0].ok) return;
+      await tx.execute(sql`select pg_advisory_xact_lock(7022)`);
       const [match] = await tx.select().from(matches).where(eq(matches.id, "demo")).for("update");
       const prev = match.state as Snapshot | null;
       const timestamp = Date.now();
@@ -64,7 +65,7 @@ export function simulator(db: Database, publish: (ball: Ball) => void) {
           sql`delete from balls using match_cycles c where balls.match_id=c.match_id and balls.cycle=c.cycle and c.ended_at < now()-interval '24 hours'`,
         );
       }
-      const { facts, score, next } = deliver(prev?.next ?? opening());
+      const { facts, score, next, complete } = deliver(prev?.next ?? opening());
       const key = createHash("sha256").update(JSON.stringify(facts)).digest("hex");
       await tx
         .insert(commentary)
@@ -96,6 +97,11 @@ export function simulator(db: Database, publish: (ball: Ball) => void) {
         .update(matches)
         .set({ seq, cycle, state: { next, score, time: timestamp } })
         .where(eq(matches.id, "demo"));
+      if (complete) {
+        const [low, mid, high] = points(score.overRuns);
+        await tx.execute(sql`update predictions set points=case bucket when '0-5' then ${low}::int when '6-10' then ${mid}::int else ${high}::int end
+       where match_id='demo' and cycle=${cycle} and innings=${facts.innings} and "over"=${facts.over} and points is null`);
+      }
       if (score.finished)
         await tx
           .update(cycles)
@@ -103,7 +109,17 @@ export function simulator(db: Database, publish: (ball: Ball) => void) {
           .where(and(eq(cycles.matchId, "demo"), eq(cycles.cycle, cycle)));
       return data;
     });
-    if (ball) publish(ball);
+    if (ball) {
+      publish(ball);
+      if (ball.score.ended || (ball.legal && ball.ball === 6))
+        publish({
+          type: "prediction_result",
+          cycle: ball.cycle,
+          over: ball.over,
+          innings: ball.innings,
+          runs: ball.score.overRuns,
+        });
+    }
     return ball;
   }
   let busy = false;
