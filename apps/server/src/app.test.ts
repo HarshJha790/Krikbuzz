@@ -57,3 +57,11 @@ test("one pick under contention, no late entry and correct award", async () => {
   expect(points(6)).toEqual([3, 10, 3]);
   expect(points(11)).toEqual([0, 3, 10]);
 });
+test("chat moderation, storage and sliding limit", async () => {
+  const send = (text: string) => post("matches/demo/chat", { text }, token);
+  expect((await send("f.u.c.k you")).statusCode).toBe(422);
+  expect((await send("chutiya")).statusCode).toBe(422);
+  for (let i = 0; i < 3; i++) expect((await send("Great shot!")).statusCode).toBe(200);
+  expect((await send("One more")).statusCode).toBe(429);
+  expect((await server.app.inject("/api/matches/demo/chat")).json().messages).toHaveLength(3);
+});

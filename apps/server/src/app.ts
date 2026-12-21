@@ -1,3 +1,5 @@
+import { chatRoutes } from "./chat";
+import { provider } from "./provider";
 import { picks } from "./picks";
 import serve from "@fastify/static";
 import { existsSync } from "node:fs";
@@ -33,6 +35,8 @@ export async function createApp(schema = "public") {
   picks(app, db);
   app.get("/api/health", async () => ({ status: "ok" }));
   const publish = hub(app, db);
+  const ai = provider(schema === "public" ? process.env : {});
+  chatRoutes(app, db, publish, ai);
   const sim = simulator(db, publish);
   if (schema === "public") {
     const stop = sim.start();

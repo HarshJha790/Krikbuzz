@@ -126,3 +126,9 @@ aside .card{margin-top:12px;padding:20px}
 .board b{color:var(--violet)}
 .board strong{margin-left:auto;white-space:nowrap}
 @media(min-width:761px){.layout:is([data-tab=Predict],[data-tab=Ask]) .left:after{content:"Use the panel on the right";display:block;text-align:center;padding:16px}}
+.chat{padding:18px}
+.messages{height:min(38dvh,380px);overflow:auto;overflow-wrap:anywhere;font-size:14px}
+.messages article{margin-bottom:16px}
+.messages strong{color:var(--violet)}
+.messages time{font-size:11px;color:var(--dim)}
+.messages p{color:#34324d}

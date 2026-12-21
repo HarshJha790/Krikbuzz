@@ -1,3 +1,5 @@
+import { Chat } from "./Chat";
+import type { Message } from "shared";
 import { Predict, BoardView, type Fan } from "./Predict";
 import { useState, useRef, useEffect, type FormEvent } from "react";
 import { createRoot } from "react-dom/client";
@@ -44,11 +46,18 @@ function useLive() {
       );
       socket.onopen = () => {
         setOnline(true);
+        client.invalidateQueries({ queryKey: ["chat"] });
         client.invalidateQueries({ queryKey: ["board"] });
         retries = 0;
       };
       socket.onmessage = ({ data }) => {
         const b = JSON.parse(data);
+        if (b.type === "chat")
+          client.setQueryData(["chat"], (old?: { messages: Message[] }) =>
+            old && !old.messages.some((m) => m.id === b.id)
+              ? { messages: [...old.messages.slice(-49), b] }
+              : old,
+          );
         if (b.type === "prediction_result") client.invalidateQueries({ queryKey: ["board"] });
         if (b.type === "ball") {
           client.setQueryData(["match"], (prev: Match) =>
@@ -241,6 +250,7 @@ function App() {
                   ))}
                 </nav>
                 {tab === "Leaderboard" && <BoardView session={session} />}
+                {tab === "Chat" && <Chat {...fan} match={match} />}
                 {tab === "Feed" && <Feed match={match} />}
               </div>
               <aside>
