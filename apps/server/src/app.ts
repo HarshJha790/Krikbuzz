@@ -1,3 +1,6 @@
+import serve from "@fastify/static";
+import { existsSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { hub } from "./hub";
 import Fastify from "fastify";
 import helmet from "@fastify/helmet";
@@ -22,6 +25,8 @@ export async function createApp(schema = "public") {
     reply.code(status).send({ error: status >= 500 ? "Server error" : (error as Error).message });
   });
   await app.register(helmet);
+  const root = fileURLToPath(new URL("../../web/dist/", import.meta.url));
+  if (existsSync(root)) await app.register(serve, { root });
   await app.register(jwt, { secret });
   await auth(app, db);
   app.get("/api/health", async () => ({ status: "ok" }));
