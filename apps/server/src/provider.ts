@@ -1,6 +1,6 @@
 export interface LLMProvider {
   enabled: boolean;
-  json(instructions: string, data: unknown): Promise<unknown>;
+  json(instructions: string, data: unknown, task?: "commentary" | "interactive"): Promise<unknown>;
 }
 type Backend = {
   name: string;
@@ -24,7 +24,9 @@ export function provider(env: NodeJS.ProcessEnv = process.env, request = fetch):
   let day = "";
   return {
     enabled: backends.length > 0,
-    async json(instructions, data) {
+    async json(instructions, data, task = "interactive") {
+      // Background batches contain up to 30 lines. Never extend the wait for a fan's request.
+      const timeoutMs = task === "commentary" ? 30000 : 4000;
       const today = new Date().toISOString().slice(0, 10);
       if (day !== today) {
         day = today;
@@ -55,21 +57,42 @@ export function provider(env: NodeJS.ProcessEnv = process.env, request = fetch):
               ],
               response_format: { type: "json_object" },
             };
+        const signal = AbortSignal.timeout(timeoutMs);
+        const label = `${b.name} ${task}`;
         try {
           const response = await request(url, {
             method: "POST",
             headers,
             body: JSON.stringify(body),
-            signal: AbortSignal.timeout(4000),
+            signal,
           });
           if (response.status === 429) b.retry = Date.now() + 60000;
-          if (!response.ok) continue;
+          if (!response.ok) {
+            console.warn(`${label} HTTP ${response.status}`);
+            continue;
+          }
           const result = await response.json();
-          return JSON.parse(
-            gemini ? result.candidates[0].content.parts[0].text : result.choices[0].message.content,
-          );
-        } catch {
-          console.warn(b.name, "unavailable");
+          const parts = result?.candidates?.[0]?.content?.parts;
+          const text = gemini
+            ? Array.isArray(parts) &&
+              parts
+                .filter((part) => !part?.thought && typeof part?.text === "string")
+                .map((part) => part.text)
+                .join("")
+            : result?.choices?.[0]?.message?.content;
+          if (typeof text !== "string" || !text.trim()) {
+            console.warn(`${label} returned no text`);
+            continue;
+          }
+          return JSON.parse(text);
+        } catch (error) {
+          // Exception messages and provider payloads may include private input.
+          const reason = signal.aborted
+            ? `timed out after ${timeoutMs / 1000}s`
+            : error instanceof SyntaxError
+              ? "returned invalid JSON"
+              : "network request failed";
+          console.warn(`${label} ${reason}`);
         }
       }
       return null;

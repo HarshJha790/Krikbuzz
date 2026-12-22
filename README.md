@@ -22,8 +22,12 @@ Keep your existing .env if you have one. Wait for PostgreSQL to accept connectio
 - Set DATABASE_URL to a direct PostgreSQL connection with migration privileges. Use verified TLS for hosted connections. JWT_SECRET must have at least 32 characters. PORT defaults to 3000.
 - ADMIN_EMAIL and ADMIN_PASSWORD are optional together. A pre-existing fan cannot be promoted by setting their email. Signup creates fans. Passwords require 8 characters and at most 72 UTF-8 bytes. Bearer tokens expire after one day.
 - Optional REDIS_URL enables shared fan-out and chat throttling. Use one instance without Redis.
-- To use models, create an API key in Google AI Studio or Groq Console. Set GEMINI_API_KEY and GEMINI_MODEL or GROQ_API_KEY and GROQ_MODEL using a currently available JSON-capable model ID from your account. Set GEMINI_DAILY_LIMIT and GROQ_DAILY_LIMIT to per-process request budgets. Counters reset on restart or UTC day change. Each provider times out after four seconds and pauses for a minute after 429. No key is required for the templates, keyword queries and local moderation. Local filtering is less reliable against obfuscation and context, and can flag harmless text. Configured providers receive chat text, unmatched questions and fictional match facts, never passwords.
+- To use models, create an API key in Google AI Studio or Groq Console. Set GEMINI_API_KEY and GEMINI_MODEL or GROQ_API_KEY and GROQ_MODEL using a currently available JSON-capable model ID from your account. Set GEMINI_DAILY_LIMIT and GROQ_DAILY_LIMIT to per-process request budgets. Counters reset on restart or UTC day change. Each provider allows 30 seconds per background commentary batch and four seconds for other calls. HTTP 429 pauses that provider for one minute. No key is required for the templates, keyword queries and local moderation. Local filtering is less reliable against obfuscation and context, and can flag harmless text. Configured providers receive chat text, unmatched questions and fictional match facts, never passwords.
 - Keep all secrets server-side in .env or hosting settings. Do not use VITE_ prefixes.
+
+### Checking Gemini commentary
+
+Set GEMINI_MODEL to the model ID without the `models/` prefix. Restart `pnpm start` after editing .env. A successful short prompt verifies the key and model. The server also needs valid JSON for up to 30 deliveries at a time. Look for `AI commentary saved 30/30 lines` or a smaller count for a partial batch. A fully cached demo skips new requests. Timeouts, HTTP errors, missing text, invalid JSON and network errors are logged without request or response bodies. If a batch fails, the simulator continues with template lines. Restart after resolving the issue to fill any uncached deliveries.
 
 ## Verification
 
