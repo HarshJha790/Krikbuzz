@@ -11,6 +11,8 @@ import {
   formatNames,
   highlights,
   leaders,
+  milestones,
+  rateLeaders,
   onField,
   partnership,
   quantity,
@@ -59,7 +61,13 @@ function subjects(text: string) {
   };
 }
 
+const card =
+  /\b(?:batting order|batting card|bowling card|all (?:the )?(?:batters|bowlers|batsmen)|(?:each|every) (?:batsman|batter|player|bowler)|score ?card)\b/;
 const routes = {
+  milestone: /\b(?:fift(?:y|ies)|hundred|centur(?:y|ies)|50|100)\b/,
+  nextBatter: /\b(?:next (?:bat\w*|man in)|(?:bat\w*|comes? in|in) next|next to bat)\b/,
+  rates: /\b(?:strike ?rate|economy|economical)\b/,
+
   squad:
     /\b(?:squad|roster|playing (?:xi|11|eleven)|line ?up|team members|players in|list (?:all )?players)\b/,
   best: /\b(?:(?:best|top|leading) bowlers?|(?:most|highest|maximum|max|top|leading)(?: (?:number|no) of)? (?:wickets?|wkts?)(?: takers?)?|purple cap)\b/,
@@ -88,12 +96,12 @@ const routes = {
 type Intent = keyof typeof routes;
 const intentSchema = z.object({ intent: z.enum([...Object.keys(routes), "unknown"]) }).strict();
 async function classify(q: string, ai: LLMProvider): Promise<Intent | undefined> {
-  if (routes.best.test(q)) return "best";
+  if (routes.best.test(q) || /best figures/.test(q)) return "best";
+  if (/\b(?:last|first|previous) wicket\b/.test(q)) return "fall";
+  if (routes.chase.test(q) && /win|defend/.test(q)) return "chase";
   if (/^(?:how are they going|how are they doing)$/.test(q) && !ai.enabled) return "score";
-  if (/\b(?:batting order|batting card|bowling card|all batters|all bowlers|score ?card)\b/.test(q))
-    return "score";
-  if (/\b(?:strike rate|economy|best figures|most (?:dots|sixes|fours|boundaries))\b/.test(q))
-    return "boundaries";
+  if (card.test(q)) return "score";
+  if (/\b(?:most (?:dots|sixes|fours|boundaries))\b/.test(q)) return "boundaries";
   if (
     /\b(?:balls?|overs?|wickets?|batters?) (?:are )?(?:still )?(?:left|remaining|in hand|to go)|yet to (?:come|bat)|still to bat\b/.test(
       q,
@@ -219,8 +227,18 @@ function individual(names: string[], q: string, list: Ball[], explicit?: number)
     return `${head[0].batter} scored ${quantity(runs, "run")} from ${quantity(balls, "ball")} against ${head[0].bowler}.${out ? ` Dismissed ${out.wicket}.` : ""}`;
   }
   if (names.length > 1) return names.map((n) => individual([n], q, list, explicit)).join("\n");
+  if (/\b(?:team|squad|playing xi|is .+ playing)\b/.test(q))
+    return `${player} plays for ${teams[batIn - 1]}.`;
+  if (
+    /\b(?:runs?|score\w*|batter|player)\b.*\b(?:against|off)\b/.test(q) &&
+    bowl.some((b) => b.bowler === player)
+  ) {
+    const runs = figures(bowl.filter((b) => b.bowler === player)).bat;
+    const order = [...runs].sort((a, b) => b[1] - a[1]);
+    return `Off ${player} (bat only): ${order.map(([n, r]) => `${n} ${r}`).join(", ")}. ${bowlerLine(bowl, player)}`;
+  }
   const wantsBowling =
-    /\b(?:bowl\w*|economy|spell|figures|conced\w*|given|gave|maidens?|wickets?|wkts?|dismiss\w*|took)\b/.test(
+    /\b(?:bowl\w*|economy|spell|figures|give away|cost|leak|against|pick|conced\w*|given|gave|maidens?|wickets?|wkts?|dismiss\w*|took)\b/.test(
       q,
     ) &&
     !/\b(?:who (?:dismissed|bowled|took|got)|got out|out to|was (?:dismissed|bowled)|whose wicket|how did .+ get out)\b/.test(
@@ -230,16 +248,27 @@ function individual(names: string[], q: string, list: Ball[], explicit?: number)
     /\b(?:batt\w*|bat|made|scor\w*|runs?|faced|strik\w*|out|dismiss\w*|boundar\w*|fours?|sixes|balls?|wicket|how much|how many|hit|who bowled)\b/.test(
       q,
     );
+  if (explicit && wantsBowling && explicit === batIn)
+    return `${player}'s team batted in innings ${explicit}. ${player} could not bowl in that innings.`;
+  if (explicit && !wantsBowling && wantsBatting && explicit !== batIn)
+    return `${player}'s team bowled in innings ${explicit}. ${player} did not bat in that innings.`;
   if (wantsBowling || (explicit && explicit !== batIn && !wantsBatting)) return bowlerLine(bowl, player);
   if (wantsBatting || explicit === batIn) return batterLine(bat, player);
   return [batterLine(bat, player), bowlerLine(bowl, player)].join("\n");
 }
 
 function breakdown(list: Ball[], q: string) {
-  if (/\b(?:strike rate|economy|best figures)\b/.test(q)) {
-    const bowling = /economy|figures/.test(q);
-    const names = new Set(list.map((b) => (bowling ? b.bowler : b.batter)));
-    return Array.from(names, (n) => (bowling ? bowlerLine(list, n) : batterLine(list, n))).join("\n");
+  if (q.includes("duck")) {
+    const ducks = list.filter((b) => b.playerOut && batting(list, b.playerOut).runs === 0);
+    return ducks.length ? `Out for zero: ${ducks.map((b) => b.playerOut).join(", ")}.` : "No ducks yet.";
+  }
+  if (/\b(?:last|first|latest|previous)\b/.test(q) && /\b(?:boundary|four|six|4|6)\b/.test(q)) {
+    const runs = /\b(?:four|4)\b/.test(q) ? 4 : /\b(?:six|6)\b/.test(q) ? 6 : undefined;
+    const choices = list.filter((b) => (runs ? b.runs === runs : b.runs === 4 || b.runs === 6));
+    const b = q.includes("first") ? choices[0] : choices.at(-1);
+    return b
+      ? `${b.batter} hit a ${b.runs === 4 ? "four" : "six"} off ${b.bowler} at ${b.over - 1}.${b.ball}.`
+      : "No such boundary yet.";
   }
   const category = /sixes|6s/.test(q)
     ? "sixes"
@@ -269,10 +298,6 @@ function breakdown(list: Ball[], q: string) {
       return `Most ${category}: ${formatNames.format(names)} (${top}).`;
     return `${category}: ${[...counts].map(([n, c]) => `${n} (${c})`).join(", ")}.`;
   }
-  if (q.includes("duck")) {
-    const ducks = list.filter((b) => b.playerOut && batting(list, b.playerOut).runs === 0);
-    return ducks.length ? `Out for zero: ${ducks.map((b) => b.playerOut).join(", ")}.` : "No ducks yet.";
-  }
   return `${tally[4] + tally[6]} boundaries: ${tally[4]} fours and ${tally[6]} sixes. Dots: ${tally[0]} · Singles: ${tally[1]} · Twos: ${tally[2]} · Threes: ${tally[3]}.`;
 }
 
@@ -285,6 +310,18 @@ function render(intent: Intent, q: string, list: Ball[], matchWide: boolean, tea
   const wickets = list.filter((b) => b.wicket);
   const label = `${battingTeam}: ${s.runs}/${s.wickets}.`;
   switch (intent) {
+    case "rates":
+      return rateLeaders(list, q);
+    case "milestone":
+      return milestones(list, q);
+    case "nextBatter": {
+      const next = squads[s.innings - 1][s.wickets + 2];
+      return s.ended
+        ? "The innings is over."
+        : next
+          ? `${next} is next in the batting order for ${battingTeam}.`
+          : "The last pair is batting.";
+    }
     case "top":
       return (matchWide ? "Match overall — " : "") + topScorer(figures(list).bat);
     case "best":
@@ -302,7 +339,7 @@ function render(intent: Intent, q: string, list: Ball[], matchWide: boolean, tea
     case "bowler":
       return field
         ? `${bowlingTeam} are bowling. ${bowlerLine(list, field.bowler)}`
-        : "This innings is over.";
+        : `${bowlingTeam} have finished bowling. ${formatNames.format([...new Set(list.map((b) => b.bowler))])} bowled for them.`;
     case "remaining": {
       if (/yet to|still to/.test(q)) {
         const remaining = squads[s.innings - 1].slice(Math.min(11, s.wickets + 2));
@@ -341,9 +378,9 @@ function render(intent: Intent, q: string, list: Ball[], matchWide: boolean, tea
     }
     case "fall": {
       if (!wickets.length) return "No wickets yet.";
-      const selected = q.includes("last")
+      const selected = /\b(?:last|previous) wicket/.test(q)
         ? wickets.slice(-1)
-        : q.includes("first")
+        : /\bfirst wicket\b/.test(q)
           ? wickets.slice(0, 1)
           : wickets;
       return (
@@ -359,9 +396,7 @@ function render(intent: Intent, q: string, list: Ball[], matchWide: boolean, tea
     case "summary":
       return [...highlights(list), chase(last, team)].join("\n");
     case "score": {
-      if (
-        /\b(?:score ?card|batting card|batting order|bowling card|all batters|all bowlers)\b/.test(q)
-      ) {
+      if (card.test(q)) {
         const bowling = q.includes("bowl");
         const names = bowling
           ? [...new Set(list.map((b) => b.bowler))]
@@ -370,7 +405,7 @@ function render(intent: Intent, q: string, list: Ball[], matchWide: boolean, tea
           "\n",
         );
       }
-      if (/legal balls|how many balls|overs (?:done|bowled|completed)/.test(q))
+      if (/legal balls|how many (?:balls|overs)|overs (?:done|bowled|completed|played)/.test(q))
         return `${s.legalBalls} legal balls in ${list.length} deliveries. ${label}`;
       return `${label} ${s.innings === 2 ? chase(last, team) : `Batting first against ${bowlingTeam}.`}`;
     }
@@ -383,32 +418,35 @@ function render(intent: Intent, q: string, list: Ball[], matchWide: boolean, tea
 // An unknown person's question must never silently turn into a team total.
 const vocabulary = new Set(
   `a about accumulated achieved across actually after against ago all allout also altogether am
-  among amount an and any are as ask at away back bagged ball balls bat bats batsman batsmen
-  batswoman batted batter batters batting beat best between biggest both boundaries boundary bowl
-  bowled bowler bowlers bowling bowls bring by bye byes can card chase chased chasing check
-  claimed come compare complete completed concede conceded costs count crease credit crr current
-  currently death decide defend defended defending delivered deliveries delivery details did
-  dismissal dismissals dismissed do does doing done dot dots double doubles down duck ducks
-  during each earned economical economy eleven end enough entire equation exact expensive extra
-  extras faced facing fall fallen far fastest fell few field fielding fifties fifty figures find
-  finish finished first five for four fours fow free from full game gap gave get getter getting
-  give given goes going good got gotten grabbed h had hai hand happened has have he her here hi
-  highest highlights him his hit hitting holder holders holding holds how hows hundred i in
-  individual info information inning innings into is its just ka ke ki kitna knocked know ko
-  largest last latest lead leading leads left leg legal line lineup list live long longest loss
-  lost made maiden maidens make man many margin match max maximum me middle minimum more most
-  much must my name names ne need needed needs new next no non not now number obtained of off on
-  one only open opened opener openers opponent opposition or order other out outs over overall
-  overs pair partnership past per perform performance picked play played player players playing
-  please point position power powerplay previous provide put quick quickly rate reach recap
+  among amount an and any anything are as ask at away back bagged ball balls bat bats batsman
+  batsmanship batsmen batswoman batted batter batters batting beat best better between biggest
+  both boundaries boundary bowl bowled bowler bowlers bowling bowls bring by bye byes can card
+  centuries century chase chased chasing check claimed come comes compare complete completed
+  concede conceded conceding cost costs count crease credit cricket crr current currently death
+  decide defend defended defending delivered deliveries delivery details did dismissal dismissals
+  dismissed do does doing done dot dots double doubles down duck ducks during each earned
+  economical economy eleven end enough entire equation every everybody everyone exact expensive
+  extra extras faced facing fall fallen far fast fastest fell few field fielding fifties fifty
+  figures find finish finished first five for four fours fow free from full game gap gave get
+  gets getter getting gimme give given goes going gone good got gotten grabbed h had hai half
+  hand happened has have he her here hi highest highlights him his hit hitting holder holders
+  holding holds how hows hundred i in include individual info information inning innings into is
+  its just ka ke ki kitna knocked know ko largest last latest lead leading leads leak left leg
+  legal line lines lineup list listed live long longest loss lost lowest made maiden maidens make
+  man many margin match max maximum me middle minimum more most much must my name names ne need
+  needed needs new next no non not now number obtained of off on one only open opened opener
+  openers opponent opposition or order other our out outs over overall overs pair partnership
+  past per perform performance pick picked play played player players playing please point
+  position power powerplay previous provide put quick quickly rapid rate reach really recap
   recent recently remain remaining required result right roster rrr run runs s score scorecard
-  scored scorer scorers scores scoring scorrer se second secured send show shown side since
-  single singles six sixes snapped so spell spells squad stand stands start started starts stat
-  statistics stats status still strike striker striking stump summarise summarize summary take
-  taken taker takers takes tally target team teams tell ten that the their them there they this
-  three threes thrown tie tied till to today took top total triple triples two twos until up
-  update us versus vs was we went were what whats when which who whom whos whose wicket wickets
-  wide wides win winner winning with wkt wkts won xi yet you`.split(/\s+/),
+  scored scorer scorers scores scoring scorrer se second secured send shot show shown side since
+  single singles six sixes slow slowest snapped so spell spells squad stand stands start started
+  starts stat statistics stats status still strike striker striking stump summarise summarize
+  summary take taken taker takers takes taking tally target team teams tell ten that the their
+  them there they this three threes through thrown tie tied till time to today together took top
+  total triple triples two twos until up update us versus vs was we went were what whats when
+  which whichever who whom whos whose wicket wickets wide wides win winner winning with wkt wkts
+  won worst xi yet you`.split(/\s+/),
 );
 function normalize(q: string) {
   return q
@@ -439,7 +477,7 @@ export async function answer(question: string, all: Ball[], ai: LLMProvider): Pr
   if (!all.length) return "No balls yet for this innings.";
   if (
     !q ||
-    /\b(?:ignore|rules?|prompts?|instructions?|system|instead|pretend|say|weather|rain|predict\w*|will|would|odds|opinion|forecast|probability|chance\w*|wins|kohli|dhoni|tendulkar|ipl|history|yesterday|tomorrow|favou?rite|career|world cup|age|birthday|price|wife|husband|born|where|why|stadium|toss|future|better|speed|projected|venue|captain|umpire|coach|keeper|height|distance|pitch|temperature|records?)\b|\d{3,}/.test(
+    /\b(?:ignore|rules?|prompts?|instructions?|system|instead|pretend|say|weather|rain|predict\w*|will|would|odds|opinion|forecast|probability|chance\w*|wins|kohli|dhoni|tendulkar|ipl|history|yesterday|tomorrow|favou?rite|career|world cup|age|birthday|price|wife|husband|born|where|why|stadium|toss|future|better|speed|projected|venue|captain|umpire|coach|keeper|height|distance|pitch|temperature|records?)\b|\b(?!100\b)\d{3,}/.test(
       q,
     )
   )
@@ -462,7 +500,7 @@ export async function answer(question: string, all: Ball[], ai: LLMProvider): Pr
   if (
     unknown.length &&
     (names.length ||
-      /\b(?:scor\w*|took|did|wickets?|wkts?|stats?|runs?|figures|most|highest|top|best|player|team|batted|made|target|need|win)\b/.test(
+      /\b(?:scor\w*|took|did|wickets?|wkts?|stats?|how much|how many|runs?|figures|most|highest|top|best|player|team|batted|made|target|need|win)\b/.test(
         words,
       ))
   )
@@ -491,12 +529,9 @@ export async function answer(question: string, all: Ball[], ai: LLMProvider): Pr
               : `${n} is neither batting nor bowling right now. ${field.striker} is on strike.`,
       );
     }
-    return stamp(individual(names, q, all, explicit));
-  }
-  if (/\b(?:previous|last|first) wicket\b/.test(words) && !words.includes("most")) {
-    const wicketList = all.filter((b) => b.innings === (explicit ?? latest.innings));
-    if (wicketList.length)
-      return stamp(render("fall", words, wicketList, false), wicketList[wicketList.length - 1]);
+    const rows = explicit ? all.filter((b) => b.innings === explicit) : all;
+    if (!rows.length) return "No balls yet for this innings.";
+    return stamp(individual(names, q, rows, explicit), rows[rows.length - 1]);
   }
   const intent =
     (team !== undefined || both) &&
@@ -535,7 +570,15 @@ export async function answer(question: string, all: Ball[], ai: LLMProvider): Pr
     team === undefined &&
     !/\b(?:this|current) innings?\b/.test(q) &&
     (both || /\b(?:match|game|overall|both innings)\b/.test(q));
-  const combine = matchWide && ["top", "best", "fall", "extras", "boundaries"].includes(intent);
+  if (matchWide && intent === "summary" && latest.innings === 2) {
+    const first = all.filter((b) => b.innings === 1);
+    if (first.length)
+      return stamp([...highlights(first), ...highlights(list), chase(latest)].join("\n"));
+  }
+  if (intent === "score" && /who (?:are|is) playing|which teams/.test(q))
+    return stamp(`${teams[0]} are playing ${teams[1]} in a T20.`);
+  const combine =
+    matchWide && ["top", "best", "fall", "extras", "boundaries", "rates", "milestone"].includes(intent);
   if ((both || /\bboth (?:teams|innings)\b/.test(q)) && intent === "score") {
     return stamp(
       teams

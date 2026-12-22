@@ -1,6 +1,7 @@
 import { expect, test, vi } from "vitest";
 import type { Ball, Play } from "shared";
 import { answer } from "./ask";
+import { onField } from "./scorecard";
 import { deliver, opening } from "./engine";
 
 function innings(plays: Play[], number = 1) {
@@ -177,4 +178,48 @@ test("scorecard, over details and phases stay inside the requested innings", asy
     "Mumbai batting card": "Aarav Shah: 5 runs",
   }))
     expect(await answer(q, both, offline), q).toContain(expected);
+});
+
+test("follow-up wording, milestones and rates use the right statistic", async () => {
+  const sample = innings([...Array(9).fill({ ...dot, runs: 6 }), ...Array(6).fill(dot)]);
+  // Even runs keep the same batter until the over changes.
+  const fifty = innings(Array(15).fill({ ...dot, runs: 6 }));
+  for (const [q, expected] of Object.entries({
+    "Who hit the last six?": "Nikhil Rao hit a six off Ravi Bedi",
+    "who is to bat next?": "Karan Dev",
+    "how many wickets did Om pick up?": "Om Roy: 0 wickets",
+    "how many runs did Om give away?": "Om Roy: 0 wickets for 36 runs",
+    "highest strike rate": "Aarav Shah: 36 runs",
+    "how many runs scored by each batsman": "Nikhil Rao: 18 runs",
+    "how much Rohit": "only answer",
+    "how many overs played?": "15 legal balls",
+    "who hit a century?": "Nobody has reached 100",
+    "what is the best economy": "Sam Pal: 0 wickets for 0 runs",
+    "Is Om playing?": "Om Roy plays for Delhi Falcons",
+  }))
+    expect(await answer(q, sample, offline), q).toContain(expected);
+  expect(await answer("Who scored the fastest 50?", fifty, offline)).toContain(
+    "Aarav Shah reached 50 in 9 balls",
+  );
+});
+
+test("the simulated strike and bowler remain correct throughout a full match", async () => {
+  let state = opening();
+  for (let i = 0; i < 300; i++) {
+    const { facts, score, next } = deliver(state);
+    const ball = { ...facts, score } as Ball;
+    const field = onField(ball);
+    if (score.ended) expect(field).toBeNull();
+    else {
+      const expected = deliver(next).facts;
+      expect(field).toEqual({
+        striker: expected.batter,
+        partner: expected.nonStriker,
+        bowler: expected.bowler,
+      });
+    }
+    if (score.finished) return;
+    state = next;
+  }
+  throw Error("Demo did not finish");
 });

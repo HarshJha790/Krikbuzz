@@ -168,3 +168,40 @@ export function partnership(list: Ball[], highest: boolean) {
     : stands[stands.length - 1];
   return `${highest ? "Highest" : last.score.ended ? "Last" : "Current"} partnership: ${quantity(stand.runs, "run")} from ${quantity(stand.balls, "ball")} by ${stand.pair}.`;
 }
+
+export function milestones(list: Ball[], q: string) {
+  const milestone = /\b(?:century|hundred|centuries|100)\b/.test(q) && !q.includes("half") ? 100 : 50;
+  const progress = new Map<string, { runs: number; balls: number }>();
+  const reached: { player: string; balls: number; at: string }[] = [];
+  for (const b of list) {
+    const current = progress.get(b.batter) ?? { runs: 0, balls: 0 };
+    current.balls += Number(b.extra !== "wide");
+    if (current.runs < milestone && current.runs + b.runs >= milestone)
+      reached.push({ player: b.batter, balls: current.balls, at: `${b.over - 1}.${b.ball}` });
+    current.runs += b.runs;
+    progress.set(b.batter, current);
+  }
+  if (!reached.length) return `Nobody has reached ${milestone} in these deliveries.`;
+  if (q.includes("fastest")) reached.sort((a, b) => a.balls - b.balls);
+  return reached
+    .filter((r) => !q.includes("fastest") || r.balls === reached[0].balls)
+    .map((r) => `${r.player} reached ${milestone} in ${quantity(r.balls, "ball")} at ${r.at}.`)
+    .join("\n");
+}
+
+export function rateLeaders(list: Ball[], q: string) {
+  const bowling = /econom|figures/.test(q);
+  const names = new Set(list.map((b) => (bowling ? b.bowler : b.batter)));
+  const rates = [...names].flatMap((name) => {
+    const { runs, legal } = bowlingFigures(list, name);
+    const bat = batting(list, name);
+    if (bowling ? !legal : !bat.balls) return [];
+    return [{ name, rate: bowling ? (6 * runs) / legal : (100 * bat.runs) / bat.balls }];
+  });
+  const ascending = /lowest|slowest/.test(q) || (bowling && !/worst|highest/.test(q));
+  rates.sort((a, b) => (ascending ? a.rate - b.rate : b.rate - a.rate));
+  if (!rates.length) return "No rate is available yet.";
+  const ranking = /who|best|highest|lowest|most|worst|slowest|fastest/.test(q);
+  const selected = rates.filter((x) => !ranking || x.rate === rates[0].rate);
+  return selected.map((x) => (bowling ? bowlerLine(list, x.name) : batterLine(list, x.name))).join("\n");
+}
