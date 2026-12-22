@@ -1,6 +1,10 @@
 # Krikbuzz Live
 
-A mobile-first simulated T20 match centre. Mumbai Tigers play Delhi Falcons in a repeating, seeded match called `demo`. The React app, JSON API and native WebSocket share a Fastify origin. **Public URL pending deployment.**
+[Open the live match](https://krikbuzz-live-vl8o.onrender.com) · [API health](https://krikbuzz-live-vl8o.onrender.com/api/health) · [Architecture and walkthrough](docs/ARCHITECTURE.md)
+
+Mumbai Tigers play Delhi Falcons in a repeating, simulated T20 match called `demo`. Watch the live feed without an account. Sign up to predict the next over, chat and ask questions about the scorecard. The React app, JSON API and native WebSocket share a Fastify origin.
+
+The free Render service sleeps when idle. Open the link a minute or two before a demo and wait for a new ball to appear.
 
 ## Local development
 
@@ -46,6 +50,16 @@ pnpm load http://localhost:3000
 ```
 
 Tests create and drop random test schemas. Use a development database. Smoke uses BASE_URL if set. Load uses 50 sockets, disconnects one, and checks replay, gaps, duplicates and the one-second live threshold. It compares server emit and client wall clocks. Use synchronized clocks. Replay samples are excluded from live latency. See [architecture](docs/ARCHITECTURE.md) and [spec](docs/SPEC.md) for the contract.
+
+### Live WebSocket check
+
+With the demo awake, run the following from the repository root. Local Docker services are unnecessary for this check.
+
+```sh
+pnpm load https://krikbuzz-live-vl8o.onrender.com
+```
+
+In one run against revision `fd6429f`, 50 clients received a combined 348 live ball messages. The maximum measured delay was 361 ms. The reconnecting client replayed two balls, with zero gaps, duplicates or connection failures across the run. Results depend on the network and clock synchronization. If `maxMs` is negative, synchronize the client clock and repeat the test.
 
 ## Assumptions
 
