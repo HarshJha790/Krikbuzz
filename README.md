@@ -1,5 +1,7 @@
 # Krikbuzz Live
 
+Maintained by [Harsh Jha](https://github.com/HarshJha790)
+
 [Open the live match](https://krikbuzz-live-vl8o.onrender.com) · [API health](https://krikbuzz-live-vl8o.onrender.com/api/health) · [Architecture and walkthrough](docs/ARCHITECTURE.md)
 
 Mumbai Tigers play Delhi Falcons in a repeating, simulated T20 match called `demo`. Watch the live feed without an account. Sign up to predict the next over, chat and ask questions about the scorecard. The React app, JSON API and native WebSocket share a Fastify origin.
