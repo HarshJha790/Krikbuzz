@@ -16,6 +16,7 @@ export async function summary(list: Ball[], ai: LLMProvider) {
       await ai.json(
         'Pick one exact sentence from each pair to summarize a cricket innings. JSON {"lines":["...","...","..."]}.',
         choices,
+        "summary",
       ),
     );
   return result.success && result.data.lines.every((line, i) => choices[i].includes(line))

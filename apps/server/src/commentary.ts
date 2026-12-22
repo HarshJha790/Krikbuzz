@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { setTimeout as delay } from "node:timers/promises";
 import { inArray } from "drizzle-orm";
 import { z } from "zod";
 import type { Facts } from "shared";
@@ -33,20 +34,23 @@ export function options(f: Facts) {
   ];
 }
 export async function generate(facts: Facts[], ai: LLMProvider) {
-  const rows = facts.map((ball) => ({ ball, choices: options(ball) }));
+  const rows = facts.map(options);
   const output = z
-    .object({ lines: z.array(z.string()).length(rows.length) })
+    .object({ lines: z.array(z.union([z.int(), z.string()]).catch(0)).length(rows.length) })
     .safeParse(
       await ai.json(
-        'Edit cricket commentary for variety. Copy exactly one line from each corresponding choices list, in order. Respond with JSON {"lines":["..."]}.',
+        `Choose varied cricket commentary. Return a JSON object with a "lines" array of exactly ${rows.length} integers, one per row in input order. Use 1 for the first choice, 2 for the second, or 3 only if a third choice exists.`,
         rows,
         "commentary",
       ),
     );
   if (!output.success) return [];
-  return output.data.lines.flatMap((line, i) =>
-    rows[i].choices.includes(line) ? [{ key: factKey(facts[i]), line, source: "llm" }] : [],
-  );
+  return output.data.lines.flatMap((pick, i) => {
+    // Accept exact sentence replies too, but always render from this delivery's own options.
+    const index = typeof pick === "number" ? pick - 1 : rows[i].indexOf(pick);
+    const line = rows[i][index];
+    return line ? [{ key: factKey(facts[i]), line, source: "llm" }] : [];
+  });
 }
 export async function warm(db: Database, ai: LLMProvider, publish: Publish, signal: AbortSignal) {
   if (!ai.enabled) return;
@@ -63,21 +67,39 @@ export async function warm(db: Database, ai: LLMProvider, publish: Publish, sign
     .from(commentary)
     .where(inArray(commentary.key, upcoming.map(factKey)));
   const done = new Set(cached.filter((r) => r.source === "llm").map((r) => r.key));
-  const todo = upcoming.filter((f) => !done.has(factKey(f)));
-  if (!todo.length) console.info("AI commentary already cached for the full demo");
-  while (todo.length && !signal.aborted) {
-    const facts = todo.splice(0, 30);
-    const batch = await generate(facts, ai);
-    if (signal.aborted) return;
-    if (!batch.length) {
-      console.warn("No valid AI commentary in this batch. Keeping fallback lines.");
-      return;
-    }
-    for (const row of batch) {
-      if (signal.aborted) return;
-      await db.insert(commentary).values(row).onConflictDoUpdate({ target: commentary.key, set: row });
-      publish({ type: "commentary", ...row });
-    }
-    console.info(`AI commentary saved ${batch.length}/${facts.length} lines`);
+  const missing = new Map(upcoming.map((f) => [factKey(f), f]));
+  for (const key of done) missing.delete(key);
+  if (!missing.size) {
+    console.info("AI commentary already cached for the full demo");
+    return;
   }
+  console.info(`AI commentary preparing ${missing.size} uncached lines`);
+  // Finish the first pass before retrying misses. Stop a sustained outage from draining quota.
+  let failures = 0;
+  for (const size of [30, 15]) {
+    if (!missing.size || !ai.enabled || failures >= 2) break;
+    if (size === 15) {
+      console.info(`AI commentary retrying ${missing.size} missing lines in smaller batches`);
+      await delay(3000, undefined, { signal }).catch((error) => {
+        if (!signal.aborted) throw error;
+      });
+    }
+    const queue = [...missing.values()];
+    while (queue.length && ai.enabled && failures < 2) {
+      if (signal.aborted) return;
+      const facts = queue.splice(0, size);
+      const batch = await generate(facts, ai);
+      if (signal.aborted) return;
+      failures = batch.length ? 0 : failures + 1;
+      for (const row of batch) {
+        if (signal.aborted) return;
+        await db.insert(commentary).values(row).onConflictDoUpdate({ target: commentary.key, set: row });
+        missing.delete(row.key);
+        publish({ type: "commentary", ...row });
+      }
+      console.info(`AI commentary saved ${batch.length}/${facts.length} lines`);
+    }
+  }
+  if (missing.size) console.warn(`AI commentary keeping fallback lines for ${missing.size} deliveries`);
+  else console.info("AI commentary cached for the full demo");
 }

@@ -1,6 +1,14 @@
+const deadlines = {
+  interactive: 4000,
+  ask: 8000,
+  moderation: 8000,
+  summary: 15000,
+  commentary: 30000,
+};
+
 export interface LLMProvider {
   enabled: boolean;
-  json(instructions: string, data: unknown, task?: "commentary" | "interactive"): Promise<unknown>;
+  json(instructions: string, data: unknown, task?: keyof typeof deadlines): Promise<unknown>;
 }
 type Backend = {
   name: string;
@@ -22,18 +30,25 @@ export function provider(env: NodeJS.ProcessEnv = process.env, request = fetch):
     }))
     .filter((b) => b.key && b.model && b.budget > 0);
   let day = "";
+  function available(b: Backend) {
+    return b.count < b.budget && Date.now() >= b.retry;
+  }
+  function refreshBudget() {
+    const today = new Date().toISOString().slice(0, 10);
+    if (day === today) return;
+    day = today;
+    for (const b of backends) b.count = 0;
+  }
   return {
-    enabled: backends.length > 0,
+    get enabled() {
+      refreshBudget();
+      return backends.some(available);
+    },
     async json(instructions, data, task = "interactive") {
-      // Background batches contain up to 30 lines. Never extend the wait for a fan's request.
-      const timeoutMs = task === "commentary" ? 30000 : 4000;
-      const today = new Date().toISOString().slice(0, 10);
-      if (day !== today) {
-        day = today;
-        for (const b of backends) b.count = 0;
-      }
+      const timeoutMs = deadlines[task];
+      refreshBudget();
       for (const b of backends) {
-        if (b.count >= b.budget || Date.now() < b.retry) continue;
+        if (!available(b)) continue;
         b.count++;
         const gemini = b.name === "GEMINI",
           input = JSON.stringify(data);
@@ -66,8 +81,14 @@ export function provider(env: NodeJS.ProcessEnv = process.env, request = fetch):
             body: JSON.stringify(body),
             signal,
           });
-          if (response.status === 429) b.retry = Date.now() + 60000;
           if (!response.ok) {
+            // Avoid repeating a rejected setup request for every remaining batch.
+            if (
+              response.status === 429 ||
+              (task === "commentary" && [400, 401, 403, 404].includes(response.status))
+            ) {
+              b.retry = Date.now() + 60000;
+            }
             console.warn(`${label} HTTP ${response.status}`);
             continue;
           }

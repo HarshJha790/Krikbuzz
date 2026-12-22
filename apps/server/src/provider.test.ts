@@ -61,3 +61,28 @@ test("provider failures identify the cause without exposing requests, keys or re
     ["GEMINI commentary timed out after 30s"],
   ]);
 });
+
+test("timeouts identify the feature and use its deadline", async () => {
+  const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+  const timeout = vi.spyOn(AbortSignal, "timeout").mockImplementation(() => AbortSignal.abort());
+  const ai = provider(env, async () => {
+    throw new Error("timeout");
+  });
+  for (const [task, seconds] of [
+    ["ask", 8],
+    ["moderation", 8],
+    ["summary", 15],
+  ] as const) {
+    expect(await ai.json("test", {}, task)).toBeNull();
+    expect(timeout).toHaveBeenLastCalledWith(seconds * 1000);
+    expect(warn).toHaveBeenLastCalledWith(`GEMINI ${task} timed out after ${seconds}s`);
+  }
+});
+
+test("only a selection valid for its own delivery produces a line", async () => {
+  const f = deliver(opening(), { runs: 0, extras: 0 }).facts;
+  const ai = { enabled: true, json: async () => ({ lines: [2, 0, 3, -1, 1.5, "900 runs", null] }) };
+  const rows = await generate(Array(7).fill(f), ai);
+  expect(rows.map((row) => row.line)).toEqual([options(f)[1]]);
+  expect(await generate([f], ai)).toEqual([]);
+});

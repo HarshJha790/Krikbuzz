@@ -25,7 +25,7 @@ The browser opens a socket from the last sequence in its snapshot. Before readin
 
 ## What prevents invented scores?
 
-The engine runs without a model. The commentary worker walks the same seed ahead of play in batches and only stores model text matching one of the allowed sentences for that exact ball. Templates cover misses. A keyword router or a strict validated intent chooses a calculation. Only application code reads the current cycle and formats numbers from stored facts. No model-generated SQL, numbers or free-form answers reach the client. Classification can misunderstand a question, especially compound or ambiguous ones. Stored or simulated errors would propagate to the answers. Chat is rendered as text, checked locally, then classified when configured.
+The engine runs without a model. The commentary worker walks the same seed ahead of play and builds a short list of fact-checked choices for each ball. It asks the model to return the positions of its selections, which keeps the response small. Only a sentence from the corresponding ball’s list can be stored. The worker skips already cached selections and makes one smaller retry pass over missing deliveries. Templates cover misses. A keyword router or a strict validated intent chooses a calculation. Only application code reads the current cycle and formats numbers from stored facts. No model-generated SQL, numbers or free-form answers reach the client. Classification can misunderstand a question, especially compound or ambiguous ones. Stored or simulated errors would propagate to the answers. Chat is rendered as text, checked locally, then classified when configured.
 
 ## What breaks first at 100,000 fans?
 
