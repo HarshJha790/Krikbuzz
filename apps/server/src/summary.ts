@@ -2,7 +2,8 @@ import { z } from "zod";
 import type { Ball } from "shared";
 import type { Database } from "./db";
 import type { LLMProvider } from "./provider";
-import { cycleBalls, highlights } from "./ask";
+import { cycleBalls } from "./ask";
+import { highlights } from "./scorecard";
 import type { Publish } from "./hub";
 export async function summary(list: Ball[], ai: LLMProvider) {
   const facts = highlights(list);

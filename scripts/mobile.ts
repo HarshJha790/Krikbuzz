@@ -26,6 +26,21 @@ try {
   await page.keyboard.press("Escape");
   await page.setViewportSize({ width: 1360, height: 900 });
   await page.screenshot({ path: "/tmp/desktop.png" });
+  for (const [width, height] of [
+    [1280, 680],
+    [1024, 640],
+    [775, 590],
+    [360, 720],
+  ]) {
+    await page.setViewportSize({ width, height });
+    await page.getByRole("button", { name: "Feed", exact: true }).click();
+    await page.getByRole("button", { name: /^Ask/ }).click();
+    const bounds = await page.getByRole("textbox", { name: "Question" }).boundingBox();
+    assert(bounds && bounds.y >= 0 && bounds.y + bounds.height <= height, "Ask input must be visible");
+    assert.equal(await page.evaluate(() => window.scrollY), 0, "Opening Ask must not require scrolling");
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
+  }
+  await page.getByRole("button", { name: "Feed", exact: true }).click();
   await page.evaluate(async () => {
     await navigator.serviceWorker.ready;
   });

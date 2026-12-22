@@ -204,11 +204,12 @@ const tabs = [
   ["Ask", Sparkles],
 ] as const;
 type Tab = (typeof tabs)[number][0];
-function Ask({ login, session }: Fan) {
+function Ask({ login, session, match }: Fan) {
   const [question, setQuestion] = useState(""),
     [answer, setAnswer] = useState(""),
     [busy, setBusy] = useState(false);
   async function ask(value: string) {
+    if (busy || !value.trim()) return;
     setQuestion(value);
     if (!session) return login();
     setBusy(true);
@@ -221,19 +222,11 @@ function Ask({ login, session }: Fan) {
     }
   }
   return (
-    <section className="card ask">
+    <section className="ask" aria-label="Ask the match">
       <h2>
         <Sparkles />
         Ask the match
       </h2>
-      <button
-        className="prompt"
-        disabled={busy}
-        type="button"
-        onClick={() => ask("Who is the top scorer?")}
-      >
-        Who is the top scorer?
-      </button>
       <form
         className="entry"
         onSubmit={(e) => {
@@ -247,14 +240,35 @@ function Ask({ login, session }: Fan) {
           onChange={(e) => setQuestion(e.target.value)}
           required
           maxLength={240}
-          placeholder="Ask a question…"
+          placeholder="Ask about a player, over or score…"
         />
         <Voice setQuestion={setQuestion} report={setAnswer} />{" "}
         <button type="submit" aria-label="Submit question" disabled={busy}>
           <ArrowUp />
         </button>
       </form>
-      <p aria-live="polite">{busy ? "Checking the scorecard…" : answer}</p>
+      <p className="answer" aria-live="polite">
+        {busy ? "Checking the scorecard…" : answer}
+      </p>
+      <div className="prompts">
+        {[
+          "Who’s on strike?",
+          "Who is the top scorer?",
+          match.score.innings === 1 ? "How is Om bowling?" : "How many runs do Delhi need?",
+          "Last over",
+          "Batting card",
+        ].map((prompt) => (
+          <button
+            key={prompt}
+            className="prompt"
+            disabled={busy}
+            type="button"
+            onClick={() => ask(prompt)}
+          >
+            {prompt}
+          </button>
+        ))}
+      </div>
     </section>
   );
 }
@@ -273,7 +287,7 @@ function App() {
   useEffect(() => {
     const desktop = window.matchMedia("(min-width:761px)");
     const reset = () => {
-      if (desktop.matches) setTab((t) => (t === "Predict" || t === "Ask" ? "Feed" : t));
+      if (desktop.matches) setTab((t) => (t === "Predict" ? "Feed" : t));
     };
     desktop.addEventListener("change", reset);
     return () => desktop.removeEventListener("change", reset);
@@ -331,12 +345,16 @@ function App() {
                     >
                       <Icon size={18} />
                       {name}
+                      {name === "Ask" && <span className="ask-label">the match</span>}
                     </button>
                   ))}
                 </nav>
                 {tab === "Leaderboard" && <BoardView session={session} />}
                 {tab === "Chat" && <Chat {...fan} match={match} />}
                 {tab === "Feed" && <Feed match={match} />}
+                <div hidden={tab !== "Ask"}>
+                  <Ask {...fan} match={match} />
+                </div>
               </div>
               <aside>
                 <Predict
@@ -344,7 +362,6 @@ function App() {
                   {...fan}
                   match={match}
                 />
-                <Ask {...fan} match={match} />
               </aside>
             </div>
           </>

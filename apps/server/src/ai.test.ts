@@ -31,7 +31,7 @@ test("intents rendered using stored facts only", async () => {
     "last over": "Over 1: 14",
     "last 2 balls": "W, 1",
     "fall of wickets": "14/1",
-    partnership: "1 runs",
+    partnership: "Current partnership: 1 run from 1 ball",
     "Kabir Sen stats": "12 runs",
     "Neil Das figures": "13 runs",
   })) {

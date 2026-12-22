@@ -51,9 +51,23 @@ function roll(seed: number, freeHit: boolean): Play {
   if (n < 124 && !freeHit) return { runs: 0, extras: 0, wicket: n % 2 ? "bowled" : "caught" };
   return { runs: n < 365 ? 0 : n < 700 ? 1 : n < 806 ? 2 : n < 940 ? 4 : 6, extras: 0 };
 }
+export function bowlerFor(innings: number, over: number) {
+  return squads[2 - innings][10 - ((over - 1) % 5)];
+}
+
+// Both the simulator and scorecard need the pair facing the *next* delivery.
+export function battingEnds(facts: Facts, wickets: number) {
+  const bat = squads[facts.innings - 1];
+  let striker = facts.wicket ? wickets + 1 : bat.indexOf(facts.batter);
+  let partner = bat.indexOf(facts.nonStriker);
+  const crossed = (facts.runs + facts.extras - Number(!facts.legal)) % 2 !== 0;
+  if (crossed !== (facts.legal && facts.ball === 6)) [striker, partner] = [partner, striker];
+  return { striker, partner };
+}
+
 export function deliver(prev: State, forced?: Play) {
   const { score: s, ...rest } = prev;
-  let { striker, partner } = rest;
+  const { striker, partner } = rest;
   const seed = (Math.imul(1664525, prev.seed) + 1013904223) >>> 0;
   const p = forced ?? roll(seed, prev.freeHit);
   const legal = p.extra !== "wide" && p.extra !== "no-ball";
@@ -68,7 +82,7 @@ export function deliver(prev: State, forced?: Play) {
     ball: (s.legalBalls % 6) + 1,
     batter,
     nonStriker: bat[partner],
-    bowler: squads[2 - s.innings][10 - ((over - 1) % 5)],
+    bowler: bowlerFor(s.innings, over),
     playerOut: p.wicket ? batter : undefined,
   };
   const legalBalls = s.legalBalls + Number(legal),
@@ -89,14 +103,10 @@ export function deliver(prev: State, forced?: Play) {
     finished: ended && s.innings === 2,
     overRuns: s.overRuns + p.runs + p.extras,
   };
-  if (p.wicket) striker = wickets + 1;
-  if ((p.runs + p.extras - Number(!legal)) % 2) [striker, partner] = [partner, striker];
-  if (complete) [striker, partner] = [partner, striker];
   const next = ended
     ? opening(score.finished ? 1 : 2, score.finished ? undefined : runs + 1)
     : {
-        striker,
-        partner,
+        ...battingEnds(facts, wickets),
         seed,
         score: { ...score, overRuns: complete ? 0 : score.overRuns },
         freeHit: p.extra === "no-ball" || (!legal && prev.freeHit),

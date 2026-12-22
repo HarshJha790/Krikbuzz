@@ -1,4 +1,5 @@
-import { cycleBalls, highlights } from "./ask";
+import { cycleBalls } from "./ask";
+import { highlights } from "./scorecard";
 import { factKey } from "./commentary";
 import type { Publish } from "./hub";
 import { points } from "./picks";
