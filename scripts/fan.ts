@@ -37,6 +37,14 @@ try {
   await click("Ask");
   await click("Who is the top scorer?");
   await page.getByText(/^Top scorer:/).waitFor();
+  const question = page.getByRole("textbox", { name: "Question", exact: true });
+  await question.fill("who took the most wicket");
+  await click("Submit question");
+  await page.getByText(/^No wickets have fallen in this innings/).waitFor();
+  while (ball && !ball.wicket && ball.seq < 120) ball = await sim.step(false);
+  if (!ball?.wicket) throw Error("Expected a wicket in the seeded first innings");
+  await click("Submit question");
+  await page.getByText(`${ball.bowler} leads this innings with 1 wicket`, { exact: false }).waitFor();
   console.log("Fan signup, prediction, settlement, ranking, chat and Ask passed");
 } finally {
   await browser.close();
