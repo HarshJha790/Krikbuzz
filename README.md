@@ -54,11 +54,14 @@ Tests create and drop random test schemas. Use a development database. Smoke use
 - Writes require Bearer auth except signup and login. Admin simulate accepts an optional balls count from 1 to 30, default 1. GET chat returns the latest 50 messages. Chat attempts including blocked messages count toward the sliding limit.
 - Ask defaults to the current innings of the current cycle. Specify first or second innings, or a full fictional player name. Best bowler means most wickets. Last N balls includes illegal deliveries. The engine models wides, no-balls, byes, leg byes, caught and bowled dismissals. It does not simulate reviews, run-outs, rain or super overs.
 
-## Deployment
+## Free demo deployment
 
-Review current [Render plans](https://render.com/docs/free) and [Neon terms](https://neon.com/docs/introduction/plans) first. The supplied Render Blueprint proposes a **paid** always-on Starter service in Singapore. No service is provisioned by this repository. An idle-sleeping instance pauses the simulator. An external health check only helps where permitted and does not guarantee uptime. Use always-on compute for the demo. Check Neon compute and storage costs for continuous writes.
+The Blueprint requests one free Render web service in Singapore. Check [Render Free](https://render.com/docs/free) and [Neon Free](https://neon.com/docs/introduction/plans) before creating resources. Confirm a zero-cost estimate, leave paid upgrades and overages disabled, and stop if either dashboard requires a paid plan. The simulator pauses when the host sleeps and resumes from the last committed delivery on startup. Open the demo before an evaluation and wait for the score to advance. Free hosting cannot guarantee continuous uptime.
 
-Create a Neon project in a nearby region, preferably Singapore, and use its direct connection string with verified TLS. Connect this repository to Render, review render.yaml and supply the database and admin settings securely. Configure optional providers in the dashboard. Check /api/health, run pnpm load with the public HTTPS origin, then BASE_URL=https://HOST pnpm smoke. These public checks require a deployed instance.
+1. Create a Neon Free project near the server, preferably in Singapore. Use its direct PostgreSQL connection string with verified TLS.
+2. Create a Render Blueprint from this repository's main branch. Review `render.yaml`, supply DATABASE_URL and the admin settings in the dashboard, and leave REDIS_URL empty for the single instance. The Blueprint generates JWT_SECRET.
+3. Leave AI credentials empty or use a project with free quota and billing disabled. The app's request limits alone cannot guarantee zero cost. The hosted database starts with its own empty commentary cache.
+4. Check `/api/health` and run `pnpm load https://HOST` with the deployed origin. Check database compute and storage usage after testing.
 
 To exercise two local instances, start with REDIS_URL=redis://127.0.0.1:6379 in both shells. Set PORT=3001 for the second process. Run `pnpm load http://localhost:3000 http://localhost:3001`. The clients alternate between origins.
 

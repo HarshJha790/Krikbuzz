@@ -3,7 +3,7 @@ services:
     name: krikbuzz-live
     runtime: node
     region: singapore
-    plan: starter
+    plan: free
     buildCommand: corepack enable && pnpm install --frozen-lockfile && pnpm build
     startCommand: pnpm start
     healthCheckPath: /api/health
