@@ -5,8 +5,14 @@ import type { Session } from "shared";
 if (!process.env.DATABASE_URL) process.loadEnvFile();
 let server: Awaited<ReturnType<typeof createApp>>;
 let token: string;
+let code = "";
 beforeAll(async () => {
-  server = await createApp(`test_${randomUUID().replaceAll("-", "")}`);
+  server = await createApp(
+    `test_${randomUUID().replaceAll("-", "")}`,
+    async (_email, _purpose, value) => {
+      code = value;
+    },
+  );
 });
 afterAll(async () => server?.app.close());
 function post(path: string, payload: object, auth = "") {
@@ -21,12 +27,19 @@ test("health, fan-only signup, duplicate, login and server roles", async () => {
   expect((await server.app.inject("/api/health")).json()).toEqual({ status: "ok" });
   const data = { name: "Jay", email: "jay@example.com", password: "abcde12345", role: "admin" };
   expect((await post("auth/signup", {})).statusCode).toBe(400);
-  const signed = (await post("auth/signup", data)).json<Session>();
+  const pending = await post("auth/signup", data);
+  expect(pending.statusCode).toBe(202);
+  expect(pending.json()).not.toHaveProperty("token");
+  const signed = (await post("auth/signup", { ...data, code })).json<Session>();
   expect(signed.user.role).toBe("fan");
   expect(signed.user).not.toHaveProperty("hash");
   expect((await post("auth/signup", data)).statusCode).toBe(409);
   expect((await post("auth/login", { ...data, password: "badpass123" })).statusCode).toBe(401);
-  token = (await post("auth/login", data)).json<Session>().token;
+  const login = await post("auth/login", data);
+  expect(login.statusCode).toBe(202);
+  expect(login.json()).not.toHaveProperty("token");
+  token = (await post("auth/login", { ...data, code })).json<Session>().token;
+  expect(token).toBeTruthy();
   expect((await post("matches/demo/simulate", {})).statusCode).toBe(401);
   expect((await post("matches/demo/simulate", {}, token)).statusCode).toBe(403);
 });

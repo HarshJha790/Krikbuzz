@@ -1,9 +1,17 @@
+import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { chromium } from "playwright";
 import { existsSync } from "node:fs";
 import { createApp } from "../apps/server/src/app";
 if (!process.env.DATABASE_URL) process.loadEnvFile();
-const { app, sim } = await createApp(`test_${randomUUID().replaceAll("-", "")}`);
+let delivered = "";
+const { app, sim } = await createApp(
+  `test_${randomUUID().replaceAll("-", "")}`,
+  async (_email, _purpose, code) => {
+    delivered = code;
+  },
+);
+
 const origin = await app.listen({ port: 0, host: "127.0.0.1" });
 const browser = await chromium.launch({
   executablePath: existsSync("/usr/bin/chromium") ? "/usr/bin/chromium" : undefined,
@@ -20,6 +28,11 @@ try {
   await page.getByLabel("Email").fill("riya@example.test");
   await page.getByLabel("Password").fill(randomUUID());
   await click("Sign up");
+  const otp = page.getByLabel("Verification code");
+  await otp.waitFor();
+  assert.match(delivered, /^\d{6}$/);
+  await otp.fill(delivered);
+  await click("Verify and create account");
   await page.getByText("Sign out").waitFor();
   await click("Predict");
   await page.locator(".buckets button").nth(1).click();
@@ -45,7 +58,32 @@ try {
   if (!ball?.wicket) throw Error("Expected a wicket in the seeded first innings");
   await click("Submit question");
   await page.getByText(`${ball.bowler} leads this innings with 1 wicket`, { exact: false }).waitFor();
-  console.log("Fan signup, prediction, settlement, ranking, chat and Ask passed");
+  await click("Sign out");
+  await click("Sign in");
+  await click("Forgot password?");
+  await page.getByLabel("Email").fill("riya@example.test");
+  delivered = "";
+  await click("Send reset code");
+  await otp.waitFor();
+  const password = randomUUID();
+  await page.getByLabel("New password", { exact: true }).fill(password);
+  await page.getByLabel("Confirm new password").fill(password);
+  await expectCode();
+  await click("Reset password");
+  await page.getByText(/Password changed/).waitFor();
+  await page.getByLabel("Password", { exact: true }).fill(password);
+  delivered = "";
+  await page.getByRole("dialog").getByRole("button", { name: "Sign in", exact: true }).click();
+  await otp.waitFor();
+  await expectCode();
+  await click("Verify and sign in");
+  await page.getByRole("button", { name: "Sign out" }).waitFor();
+  async function expectCode() {
+    for (let i = 0; !delivered && i < 50; i++) await new Promise((r) => setTimeout(r, 50));
+    assert.match(delivered, /^\d{6}$/);
+    await otp.fill(delivered);
+  }
+  console.log("Verified signup, prediction, settlement, ranking, chat, Ask, reset and sign-in passed");
 } finally {
   await browser.close();
   await app.close();

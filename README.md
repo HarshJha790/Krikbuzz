@@ -31,6 +31,22 @@ Keep your existing .env if you have one. Wait for PostgreSQL to accept connectio
 - To use models, create an API key in Google AI Studio or Groq Console. Set GEMINI_API_KEY and GEMINI_MODEL or GROQ_API_KEY and GROQ_MODEL using a currently available JSON-capable model ID from your account. Set GEMINI_DAILY_LIMIT and GROQ_DAILY_LIMIT to per-process request budgets. Counters reset on restart or UTC day change. Per-provider timeouts are 30 seconds for commentary, 15 seconds for innings summaries and eight seconds for Ask and chat moderation. HTTP 429 pauses that provider for one minute. A rejected commentary request (HTTP 400, 401, 403 or 404) also triggers this pause. No key is required for the templates, keyword queries and local moderation. Local filtering is less reliable against obfuscation and context, and can flag harmless text. Configured providers receive chat text, unmatched questions and fictional match facts, never passwords.
 - Keep all secrets server-side in .env or hosting settings. Do not use VITE_ prefixes.
 
+### Email verification and recovery
+
+Configure email **before deploying this version**. Watching the match works without a sender. Signup, login and password recovery require delivery to a real inbox. The server will not grant access when delivery is unavailable.
+
+1. In [Brevo](https://www.brevo.com/), use the free plan and verify a sender under **Senders, Domains & Dedicated IPs**. Check that transactional sending is enabled. Stay within the free allowance and leave paid upgrades off.
+2. Create a [Brevo API key](https://app.brevo.com/settings/keys/api). Keep it private. In Render, open **krikbuzz-live → Environment → Edit**. Set `BREVO_API_KEY` to the API key and `MAIL_FROM` to the verified sender's email address. For local development the same settings go in the ignored `.env`. The app uses HTTPS for delivery.
+3. Deploy the version containing email verification after the settings have been saved. Database migrations run on startup. Existing users keep their points. Old sessions expire, and all users, including the admin, need access to the inbox on their account.
+4. With your own inbox, try creating a fan account, signing out, then **Sign in → Forgot password?**. Enter the reset code and a new password, then sign in with that password and the new login code. Admin passwords are managed with `ADMIN_PASSWORD` in Render.
+
+**API change from the original assignment.** A request to `POST /api/auth/signup` or `POST /api/auth/login` with the original fields now returns HTTP 202 with `{ "requiresCode": true, "retryAfter": 60 }`. Submit the same request again with a six-digit string `code` to receive `{ "token", "user" }`. Login checks the password before sending a code. Each code expires in ten minutes, permits five guesses, and is valid for one email address and one purpose. Wait at least 60 seconds to resend.
+
+`POST /api/auth/forgot-password` takes `{ "email" }` and gives the same response whether or not the email belongs to a fan. `POST /api/auth/reset-password` takes `{ "email", "code", "password" }`. A successful reset signs out all devices and removes push subscriptions. The code never appears in a response or application log.
+
+`pnpm test` and `pnpm fan` use an isolated test database schema and capture codes in process. They require no email credentials and send no email.
+
+
 ### Checking Gemini commentary
 
 Set GEMINI_MODEL to the model ID without the `models/` prefix. Restart `pnpm start` after editing .env. Look for `AI commentary saved 30/30 lines` or a smaller count for a partial batch. Each saved line persists across restarts. A fully cached demo makes no new commentary requests.
@@ -67,7 +83,7 @@ In one run against revision `fd6429f`, 50 clients received a combined 348 live b
 
 - Innings and overs in requests start at 1. The display uses completed legal overs plus balls. Illegal deliveries share the next legal delivery label. Their runs still count. Only the next unstarted over accepts picks, including the short interval between overs. An exact bucket scores 10, either adjacent bucket scores 3, otherwise 0. Rankings span cycles, ties sort by user ID. The public leaderboard returns the top 100 plus me and recent picks when authenticated.
 - GET /api/matches returns an array with score and 30 recent deliveries. GET /api/matches/demo/balls?since=0 returns ascending retained history. WS /ws?matchId=demo without since is live only. since=0 replays all retained history. Finished cycles older than 24 hours are pruned on loop rollover. Scores reset on a new cycle but seq never resets. The client keeps the most recent 30 deliveries.
-- Writes require Bearer auth except signup and login. Admin simulate accepts an optional balls count from 1 to 30, default 1. GET chat returns the latest 50 messages. Chat attempts including blocked messages count toward the sliding limit.
+- Match writes require Bearer auth. Admin simulate accepts an optional balls count from 1 to 30, default 1. GET chat returns the latest 50 messages. Chat attempts including blocked messages count toward the sliding limit.
 - Ask defaults to the current innings of the current cycle. For bowling and batting leaders, ask “Who took the most wickets in the match?” to include both innings, or specify “first innings” or “second innings”. These questions work without a model. The best bowler is the one with the most wickets. Shared leads list every tied player. Ask about a full name, first name or unique surname. For example, try “Who’s on strike?”, “What does Mumbai need to win?”, “How much did Om score?”, “Aarav vs Om”, “Delhi powerplay”, “Last six balls”, “Bowling card” or “What happened at 2.3?”. The app distinguishes bat and ball figures across innings and asks for clarification on ambiguous names. Recent deliveries include wides and no-balls. On laptops, select Ask the match next to Chat without scrolling the feed.
 - The engine models wides, no-balls, byes, leg byes, caught and bowled dismissals. It does not simulate reviews, run-outs, rain or super overs.
 
@@ -77,7 +93,7 @@ The Blueprint requests one free Render web service in Singapore. Check [Render F
 
 1. Create a Neon Free project near the server, preferably in Singapore. Use its direct PostgreSQL connection string with verified TLS.
 2. Create a Render Blueprint from this repository's main branch. Review `render.yaml`, supply DATABASE_URL and the admin settings in the dashboard, and leave REDIS_URL empty for the single instance. The Blueprint generates JWT_SECRET.
-3. Leave AI credentials empty or use a project with free quota and billing disabled. The app's request limits alone cannot guarantee zero cost. The hosted database starts with its own empty commentary cache.
+3. Configure the verified sender as shown in [Email verification and recovery](#email-verification-and-recovery). Leave AI credentials empty or use a project with free quota and billing disabled. The app's request limits alone cannot guarantee zero cost. The hosted database starts with its own empty commentary cache.
 4. Check `/api/health` and run `pnpm load https://HOST` with the deployed origin. Check database compute and storage usage after testing.
 
 To exercise two local instances, start with REDIS_URL=redis://127.0.0.1:6379 in both shells. Set PORT=3001 for the second process. Run `pnpm load http://localhost:3000 http://localhost:3001`. The clients alternate between origins.

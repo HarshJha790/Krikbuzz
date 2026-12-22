@@ -15,6 +15,13 @@
       "when": 1797838203399,
       "tag": "0001_push",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797958472303,
+      "tag": "0002_email_codes",
+      "breakpoints": true
     }
   ]
 }

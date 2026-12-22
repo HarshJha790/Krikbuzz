@@ -804,3 +804,41 @@ dialog input {
     font-size: 22px;
   }
 }
+
+.auth {
+  max-height: calc(100dvh - 24px);
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+  padding: 26px;
+}
+.auth-icon {
+  color: var(--violet);
+  margin-bottom: 12px;
+}
+.auth-code {
+  font-weight: 650;
+  font-size: 22px;
+  text-align: center;
+  letter-spacing: 0.32em;
+  font-variant-numeric: tabular-nums;
+}
+.auth .primary {
+  margin-top: 18px;
+}
+.auth .switch {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  align-items: center;
+}
+.auth .forgot {
+  display: block;
+  color: var(--violet);
+  font-size: 13px;
+  font-weight: 600;
+  margin: 10px 0 0 auto;
+}
+.auth [role="status"] {
+  margin-top: 14px;
+  color: #116342;
+}

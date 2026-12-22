@@ -14,12 +14,16 @@ import Fastify from "fastify";
 import helmet from "@fastify/helmet";
 import jwt from "@fastify/jwt";
 import { z } from "zod";
+import { emailSender, type SendCode } from "./email";
 import { auth, identity, fail } from "./auth";
 import { connect } from "./db";
 import { current, history, simulator } from "./live";
 
-export async function createApp(schema = "public") {
-  const app = Fastify({ bodyLimit: 8192 });
+export async function createApp(schema = "public", sendCode?: SendCode) {
+  const app = Fastify({
+    bodyLimit: 8192,
+    trustProxy: process.env.RENDER === "true" ? (_ip: string, hop: number) => hop === 0 : false,
+  });
   const secret = z.string().min(32).parse(process.env.JWT_SECRET);
   const db = await connect(schema);
   app.addHook("onClose", async () => {
@@ -36,7 +40,7 @@ export async function createApp(schema = "public") {
   const root = fileURLToPath(new URL("../../web/dist/", import.meta.url));
   if (existsSync(root)) await app.register(serve, { root });
   await app.register(jwt, { secret });
-  await auth(app, db);
+  await auth(app, db, secret, schema === "public" ? emailSender(process.env) : sendCode);
   picks(app, db);
   app.get("/api/health", async () => ({ status: "ok" }));
   const { publish, limit } = await bus(

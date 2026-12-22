@@ -23,6 +23,7 @@ export const users = pgTable("users", {
   email: text().notNull().unique(),
   name: text().notNull(),
   hash: text().notNull(),
+  sessionVersion: integer("session_version").notNull().default(0),
   role: text().$type<"fan" | "admin">().notNull().default("fan"),
 });
 export const matches = pgTable("matches", {
@@ -86,3 +87,15 @@ export const subscriptions = pgTable("subscriptions", {
   p256dh: text().notNull(),
   lastSent: timestamp("last_sent", { withTimezone: true }),
 });
+
+export const challenges = pgTable(
+  "email_challenges",
+  {
+    email: text().notNull(),
+    purpose: text().notNull(),
+    digest: text().notNull(),
+    attempts: integer().notNull().default(0),
+    sentAt: timestamp("sent_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.email, t.purpose] })],
+);

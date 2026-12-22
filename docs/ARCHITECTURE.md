@@ -13,6 +13,12 @@ flowchart LR
   API -->|moderation and intent| AI
 ```
 
+## Account access
+
+Signup proves inbox ownership before creating a user. Login requires the password and a fresh email code. Sign-in and recovery use different codes. The server generates six digits with Node’s randomInt and stores an HMAC over the normalized address, purpose, session version and code. A PostgreSQL row lock serializes attempts. Wrong guesses commit to the database and the first successful attempt deletes the row. Codes expire after ten minutes. A send cooldown prevents duplicate mail, while per-IP and per-address limits constrain requests on the single instance.
+
+A reset increments the user’s session version, clears outstanding codes and removes push subscriptions. Each authorized request checks both the token version and the current database role. Old sessions and tokens issued before email verification are rejected. Brevo receives only the message and email addresses. Tests intercept delivery in an isolated schema.
+
 ## Persistence and ordering
 
 Users store bcrypt hashes and server-owned roles. Matches holds the high-water sequence and a checkpoint of the pure engine, including seed, wickets, strike, free hit, legal count and target. Match cycles delimit repeated games. Each delivery stores batter, non-striker, bowler, extras, dismissal and a cumulative scoreboard as JSONB, with match, seq, innings, over, legal flag, cycle and creation time indexed or recorded separately. The API reads the latest committed score. Commentary is keyed by the hash of delivery facts. Chat messages reference users. Predictions have one unique key per user, match, cycle, innings and over.
@@ -22,6 +28,10 @@ Automatic ticks and admin advances take a transaction advisory lock and row lock
 ## How does a fan catch up?
 
 The browser opens a socket from the last sequence in its snapshot. Before reading history the server registers a queue for the socket. It sends committed rows after the cursor in ascending order, drains queued events excluding already sent sequences, then sends directly. Reconnection uses jittered exponential backoff. Ping/pong detects lost sockets. A slow reader with over 4 MiB queued is disconnected to bound memory. History is finite. A client returning after retention can only recover retained deliveries. Non-ball events are transient, so chat and rankings refresh on reconnect.
+
+## How does Ask know who is on strike?
+
+A saved delivery records the batter who faced it. The scorecard applies the same end changes as the simulator, replacing dismissed batters, counting crossings without the automatic wide or no-ball penalty and swapping ends after the sixth legal ball. The next bowler comes from the fixed over rotation. Player searches follow the batting or bowling innings of the named player. A short name shared by two players prompts a clarification.
 
 ## What prevents invented scores?
 

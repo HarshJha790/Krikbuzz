@@ -1,22 +1,13 @@
 /// <reference types="vite/client" />
 import { Alerts, Voice } from "./Extras";
+import { Login } from "./Login";
 import { Chat } from "./Chat";
 import type { Message } from "shared";
 import { Predict, BoardView, type Fan } from "./Predict";
-import { useState, useRef, useEffect, type FormEvent } from "react";
+import { useState, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
-import {
-  Radio,
-  Trophy,
-  MessageCircle,
-  Sparkles,
-  Target,
-  LogIn,
-  X,
-  Activity,
-  ArrowUp,
-} from "lucide-react";
+import { Radio, Trophy, MessageCircle, Sparkles, Target, LogIn, Activity, ArrowUp } from "lucide-react";
 import { type Match, type Session, nextOver } from "shared";
 import { api, demo } from "./api";
 import { Score, Feed } from "./Score";
@@ -126,76 +117,6 @@ function useLive() {
   }, [ready]);
   return { ...query, online };
 }
-function Login({ close, save }: { close: () => void; save: (s: Session) => void }) {
-  const dialog = useRef<HTMLDialogElement>(null);
-  const [signup, setSignup] = useState(false),
-    [error, setError] = useState(""),
-    [busy, setBusy] = useState(false);
-  useEffect(() => {
-    dialog.current?.showModal();
-  }, []);
-  async function submit(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    setBusy(true);
-    try {
-      save(
-        await api<Session>(
-          signup ? "auth/signup" : "auth/login",
-          Object.fromEntries(new FormData(e.currentTarget)),
-        ),
-      );
-    } catch (e) {
-      setError((e as Error).message);
-    } finally {
-      setBusy(false);
-    }
-  }
-  return (
-    <dialog ref={dialog} onClose={close}>
-      <button type="button" className="close" aria-label="Close" onClick={close}>
-        <X />
-      </button>
-      <h2>{signup ? "Create account" : "Welcome back"}</h2>
-      <p>Join the chat, predict overs and ask the match.</p>
-      <form onSubmit={submit}>
-        {signup && (
-          <label>
-            Name
-            <input required name="name" maxLength={32} />
-          </label>
-        )}
-        <label>
-          Email
-          <input required name="email" type="email" autoComplete="email" />
-        </label>
-        <label>
-          Password
-          <input
-            required
-            minLength={8}
-            name="password"
-            type="password"
-            autoComplete={signup ? "new-password" : "current-password"}
-          />
-        </label>
-        <p role="alert">{error}</p>
-        <button type="submit" disabled={busy} className="primary">
-          {signup ? "Sign up" : "Sign in"}
-        </button>
-      </form>
-      <button
-        type="button"
-        className="switch"
-        onClick={() => {
-          setSignup(!signup);
-          setError("");
-        }}
-      >
-        {signup ? "Already registered? Sign in" : "New here? Create account"}
-      </button>
-    </dialog>
-  );
-}
 const tabs = [
   ["Feed", Activity],
   ["Predict", Target],
@@ -292,6 +213,16 @@ function App() {
     desktop.addEventListener("change", reset);
     return () => desktop.removeEventListener("change", reset);
   }, []);
+  useEffect(() => {
+    function expired(e: Event) {
+      if (session && (e as CustomEvent<string>).detail === session.token) {
+        setSession(null);
+        localStorage.removeItem("fan");
+      }
+    }
+    window.addEventListener("krikbuzz-expired", expired);
+    return () => window.removeEventListener("krikbuzz-expired", expired);
+  }, [session]);
   const login = () => setModal(true);
   const fan = { session, login };
   return (
