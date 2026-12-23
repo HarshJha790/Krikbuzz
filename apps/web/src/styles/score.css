@@ -10,7 +10,7 @@
 }
 .sky {
   padding: 24px var(--hero-pad);
-  background: #101127;
+  background: linear-gradient(90deg, #0b0b24 38%, #05051f 77%, #130831);
   position: relative;
   isolation: isolate;
   overflow: hidden;
@@ -19,13 +19,14 @@
   content: "";
   position: absolute;
   right: 0;
-  top: 0;
+  top: 4px;
   z-index: -1;
-  height: 112%;
+  height: 106%;
   aspect-ratio: 3;
-  max-width: 86%;
+  max-width: 100%;
+  mask-image: linear-gradient(transparent, black 5px);
   background:
-    linear-gradient(90deg, #101127 3%, #101127de 16%, #15143255 39%, transparent 57%),
+    linear-gradient(90deg, #0b0b24 2%, #0b0b2480 25%, transparent 52%),
     var(--photo) right top / cover no-repeat;
 }
 .mumbai {
@@ -69,7 +70,7 @@
   width: 48px;
 }
 .team h2 {
-  width: 210px;
+  width: min(21%, 210px);
   font-size: 24px;
   letter-spacing: -0.85px;
   font-weight: 680;

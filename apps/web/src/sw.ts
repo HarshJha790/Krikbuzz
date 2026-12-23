@@ -1,6 +1,6 @@
 /// <reference lib="webworker" />
 const worker = self as unknown as ServiceWorkerGlobalScope;
-const version = "krikbuzz-v2";
+const version = "krikbuzz-v3";
 worker.addEventListener("install", (event) =>
   event.waitUntil(
     (async () => {
@@ -31,7 +31,9 @@ worker.addEventListener("install", (event) =>
   ),
 );
 worker.addEventListener("activate", (event) =>
-  event.waitUntil(Promise.all([worker.clients.claim(), caches.delete("krikbuzz-v1")])),
+  event.waitUntil(
+    Promise.all([worker.clients.claim(), caches.delete("krikbuzz-v1"), caches.delete("krikbuzz-v2")]),
+  ),
 );
 worker.addEventListener("fetch", (event) => {
   const request = event.request,

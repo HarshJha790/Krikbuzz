@@ -10,7 +10,14 @@ The free Render service sleeps when idle. Open the link a minute or two before a
 
 ## Match centre
 
-![Live score, recent balls, predictions and runs per over on desktop](docs/images/desktop.webp)
+![Mumbai Tigers batting, with the live score, recent balls, predictions and runs per over](docs/images/desktop.webp)
+
+<details>
+<summary>Delhi Falcons chasing on desktop</summary>
+
+![Delhi Falcons batting with the target and required run rate](docs/images/chase.webp)
+
+</details>
 
 <details>
 <summary>Mobile feed and navigation</summary>

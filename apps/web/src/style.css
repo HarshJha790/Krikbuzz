@@ -80,10 +80,10 @@
   }
   .team {
     min-height: 54px;
-    gap: 10px;
+    gap: 8px;
   }
   .team h2 {
-    width: 152px;
+    width: 140px;
     font-size: 19px;
   }
   .team img {
@@ -100,13 +100,6 @@
   }
   .sky {
     padding-block: 16px;
-  }
-  .sky::before {
-    height: 100%;
-    max-width: 93%;
-    background-size:
-      100% 100%,
-      cover;
   }
   .meta {
     margin-bottom: 7px;
@@ -234,12 +227,6 @@
   }
   .sky {
     padding-block: 16px;
-  }
-  .sky::before {
-    height: 100%;
-    max-width: 100%;
-    background-image:
-      linear-gradient(90deg, #101127 4%, #101127ed 23%, #111229a6 50%, #10112700 67%), var(--photo);
   }
   .meta {
     font-size: 11px;
@@ -381,20 +368,21 @@
     z-index: 2;
   }
 }
-@media (min-width: 571px) and (max-width: 630px) {
+@media (min-width: 631px) and (max-width: 1000px) {
   .sky::before {
-    background-position:
-      center,
-      right -40px top;
+    height: calc(100% - 4px);
+    background-image: linear-gradient(90deg, #0b0b24 8%, #0b0b2499 44%, transparent 63%), var(--photo);
   }
 }
-@media (max-width: 570px) {
+@media (max-width: 630px) {
   .sky::before {
-    background-position:
-      center,
-      calc(83% + 112px) top;
-    background-image:
-      linear-gradient(90deg, #101127 3%, #101127ed 30%, #101127ad 63%, transparent 79%), var(--photo);
+    /* Keep the tip of Delhi's bat below the league label, including while syncing. */
+    top: 44px;
+    height: auto;
+    width: 100%;
+    max-height: calc(100% - 44px);
+    mask-image: linear-gradient(transparent, black 4%, black calc(100% - 24px), transparent);
+    background-image: linear-gradient(90deg, #0b0b24 6%, #0b0b2426 45%, transparent 60%), var(--photo);
   }
   .wide,
   .six > span:where(:first-child) {
@@ -402,28 +390,20 @@
   }
   .team {
     display: grid;
-    grid-template-columns: auto auto 1fr;
-    grid-template-rows: 30px 18px;
+    grid-template-columns: auto auto auto;
+    justify-content: start;
+    grid-template-rows: 19px 26px;
     column-gap: 7px;
-    row-gap: 0;
-    min-height: 48px;
+    row-gap: 1px;
+    min-height: 52px;
   }
-  .team img,
   .team h2,
   .team .waiting {
-    grid-row: span 2;
-  }
-  .team strong {
-    align-self: end;
-  }
-  .team :where(span:not(.waiting)) {
-    grid-column: 3;
-    align-self: start;
-    margin-top: 2px;
+    grid-column: span 2;
   }
   .team h2 {
     font-size: 16px;
-    width: 122px;
+    width: auto;
   }
   .team strong {
     font-size: 25px;
@@ -435,7 +415,8 @@
     font-size: 11px;
   }
   .team img {
-    width: 30px;
+    grid-row: span 2;
+    width: 34px;
   }
   .strip {
     --hero-pad: 12px;
@@ -459,13 +440,7 @@
     gap: 7px;
     font-size: 10px;
   }
-  .sky::before {
-    background-position:
-      center,
-      calc(85% + 120px) top;
-  }
   .team h2 {
-    width: 111px;
     font-size: 15px;
   }
   .team strong {
@@ -497,7 +472,6 @@
     column-gap: 5px;
   }
   .team h2 {
-    width: 102px;
     font-size: 14px;
   }
   .team strong {
