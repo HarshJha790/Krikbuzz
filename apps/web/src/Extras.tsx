@@ -84,7 +84,7 @@ export function Alerts({ session, login }: Pick<Fan, "session" | "login">) {
         type="button"
         aria-pressed={enabled}
         onClick={toggle}
-        className="mr-4 ml-auto"
+        className="icon-button"
       >
         {enabled ? <BellRing size={20} /> : <Bell size={20} />}
       </button>

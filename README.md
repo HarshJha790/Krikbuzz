@@ -8,6 +8,15 @@ Mumbai Tigers play Delhi Falcons in a repeating, simulated T20 match called `dem
 
 The free Render service sleeps when idle. Open the link a minute or two before a demo and wait for a new ball to appear.
 
+## Match centre
+
+- Use the sidebar to open the feed, over analysis, Ask, predictions, rankings or fan chat. Collapse the sidebar on a wide screen to make room for the match. Hover or use the keyboard to reveal the labels. On phones, the menu opens a drawer and five shortcuts stay at the bottom.
+- The artwork follows the team batting. Light mode and the desktop sidebar preference are saved on this device. A dot on fan chat signals new messages received while viewing another section.
+- Filter the recent feed by wickets or boundaries. The chart shows up to five overs of the current innings. Each total comes from the last delivery snapshot for that over, including extras. An ellipsis in the breakdown means some earlier balls have left the 30-ball window.
+- Open Predictions to see your last three picks and points, or How to play for the scoring rules.
+
+The Vite client uses React, TypeScript and Tailwind CSS v4. The [sidebar reference by Manu Arora](https://21st.dev/@manuarora700/components/sidebar) is adapted in `apps/web/src/components/ui/sidebar.tsx`. The reusable sidebar handles keyboard focus, mobile dialogs and Framer Motion. Match-specific actions live in `Navigation.tsx`. The stylesheet entry is `apps/web/src/style.css`.
+
 ## Local development
 
 Use Node 24, pnpm 10 (see packageManager), Docker Compose and OpenSSL. Run at the repository root in a fresh checkout.
@@ -84,7 +93,7 @@ In one run against revision `fd6429f`, 50 clients received a combined 348 live b
 - Innings and overs in requests start at 1. The display uses completed legal overs plus balls. Illegal deliveries share the next legal delivery label. Their runs still count. Only the next unstarted over accepts picks, including the short interval between overs. An exact bucket scores 10, either adjacent bucket scores 3, otherwise 0. Rankings span cycles, ties sort by user ID. The public leaderboard returns the top 100 plus me and recent picks when authenticated.
 - GET /api/matches returns an array with score and 30 recent deliveries. GET /api/matches/demo/balls?since=0 returns ascending retained history. WS /ws?matchId=demo without since is live only. since=0 replays all retained history. Finished cycles older than 24 hours are pruned on loop rollover. Scores reset on a new cycle but seq never resets. The client keeps the most recent 30 deliveries.
 - Match writes require Bearer auth. Admin simulate accepts an optional balls count from 1 to 30, default 1. GET chat returns the latest 50 messages. Chat attempts including blocked messages count toward the sliding limit.
-- Ask defaults to the current innings of the current cycle. For bowling and batting leaders, ask “Who took the most wickets in the match?” to include both innings, or specify “first innings” or “second innings”. These questions work without a model. The best bowler is the one with the most wickets. Shared leads list every tied player. Ask about a full name, first name or unique surname. For example, try “Who’s on strike?”, “What does Mumbai need to win?”, “How much did Om score?”, “Aarav vs Om”, “Delhi powerplay”, “Last six balls”, “Bowling card” or “What happened at 2.3?”. The app distinguishes bat and ball figures across innings and asks for clarification on ambiguous names. Recent deliveries include wides and no-balls. On laptops, select Ask the match next to Chat without scrolling the feed.
+- Ask defaults to the current innings of the current cycle. For bowling and batting leaders, ask “Who took the most wickets in the match?” to include both innings, or specify “first innings” or “second innings”. These questions work without a model. The best bowler is the one with the most wickets. Shared leads list every tied player. Ask about a full name, first name or unique surname. For example, try “Who’s on strike?”, “What does Mumbai need to win?”, “How much did Om score?”, “Aarav vs Om”, “Delhi powerplay”, “Last six balls”, “Bowling card” or “What happened at 2.3?”. The app distinguishes bat and ball figures across innings and asks for clarification on ambiguous names. Recent deliveries include wides and no-balls. Select Ask the match in the sidebar on a laptop, or tap Ask in the bottom bar on a phone.
 - The engine models wides, no-balls, byes, leg byes, caught and bowled dismissals. It does not simulate reviews, run-outs, rain or super overs.
 
 ## Free demo deployment

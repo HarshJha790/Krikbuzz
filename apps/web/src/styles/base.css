@@ -1,0 +1,248 @@
+:root {
+  color-scheme: dark;
+  font-family: "Inter Variable", sans-serif;
+  font-synthesis: none;
+  -webkit-font-smoothing: antialiased;
+  --page: #0b0c11;
+  --rail: #101117;
+  --surface: #15161e;
+  --raised: #20212b;
+  --soft: #282a36;
+  --line: #282a35;
+  --edge: #373948;
+  --ink: #f7f8fc;
+  --dim: #aaaebe;
+  --quiet: #9397aa;
+  --lime: #c1fa51;
+  --accent: var(--lime);
+  --tint: #c1fa5114;
+  --violet: #b099ff;
+  --purple-bg: #9271ff1c;
+  --error: #ff889a;
+  --gutter: clamp(20px, 2.6vw, 42px);
+  --gap: 20px;
+  --inset: 23px;
+  color: var(--ink);
+  background: var(--page);
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+  --page: #f5f6fa;
+  --rail: white;
+  --surface: #fff;
+  --raised: #f5f6fb;
+  --soft: #e6e8f1;
+  --line: #e2e4ef;
+  --edge: #d7d9e7;
+  --ink: #19192d;
+  --dim: #55596e;
+  --quiet: #666b80;
+  --accent: #386400;
+  --tint: #e5f7c4;
+  --violet: #643dd5;
+  --purple-bg: #f0ebff;
+  --error: #a0143c;
+}
+button,
+a,
+select,
+summary {
+  cursor: pointer;
+}
+button,
+a {
+  transition:
+    background-color 0.16s,
+    color 0.16s,
+    border-color 0.16s,
+    box-shadow 0.16s;
+}
+button:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+:focus-visible,
+:where(.filter:focus-within) {
+  outline: 3px solid var(--violet);
+  outline-offset: 2px;
+}
+svg.lucide {
+  flex-shrink: 0;
+  stroke-width: 1.9;
+}
+input {
+  font: inherit;
+  font-size: 14px;
+  min-width: 0;
+  padding: 8px;
+  width: 100%;
+}
+input::placeholder {
+  color: var(--quiet);
+}
+.shell {
+  --offset: 76px;
+  padding-left: var(--offset);
+  transition: padding-left 0.19s ease-out;
+}
+.shell[data-pinned="true"] {
+  --offset: 228px;
+}
+main {
+  max-width: 1340px;
+  padding: 0 var(--gutter) 32px;
+  margin: auto;
+}
+header,
+.actions,
+.signin,
+.brand,
+.icon-button,
+.nav-item,
+.primary,
+.entry button,
+.live,
+.panel-head,
+:is(.card, dialog) h2,
+.filter,
+.expand {
+  display: flex;
+  align-items: center;
+}
+header {
+  height: 84px;
+  gap: 16px;
+}
+header h1 {
+  font-size: 25px;
+  letter-spacing: -0.95px;
+  font-weight: 720;
+}
+.actions {
+  margin-left: auto;
+  gap: 12px;
+}
+:where(header) .brand,
+.quick-nav {
+  display: none;
+}
+.icon-button,
+.expand,
+.entry button {
+  justify-content: center;
+  height: 40px;
+  width: 40px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  color: var(--dim);
+}
+.icon-button:hover,
+.expand:where(:hover) {
+  color: var(--ink);
+  background: var(--raised);
+}
+.sidebar-trigger,
+.dismiss {
+  background: none;
+  border: 0;
+  width: 34px;
+  margin-left: -6px;
+}
+.share {
+  position: relative;
+}
+:where(.share) [role="status"]:where(:not(:empty)),
+.actions [role="alert"] {
+  position: absolute;
+  top: 48px;
+  right: 0;
+  background: var(--raised);
+  color: var(--ink);
+  font-size: 13px;
+  padding: 8px 14px;
+  border-radius: 10px;
+  width: max-content;
+  max-width: 180px;
+  z-index: 5;
+}
+.actions [role="alert"] {
+  right: 20px;
+  top: 70px;
+}
+.fan-name {
+  overflow: hidden;
+  max-width: 16ch;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 14px;
+  font-weight: 600;
+}
+.signin,
+.primary {
+  font-weight: 670;
+  justify-content: center;
+  gap: 8px;
+  background: var(--lime);
+  color: #171c0a;
+  font-size: 14px;
+  border-radius: 11px;
+}
+.signin {
+  height: 40px;
+  padding: 0 18px;
+}
+.primary {
+  height: 45px;
+  width: 100%;
+}
+.signin:hover,
+.primary:where(:not(:disabled)):hover {
+  background: #d4ff82;
+}
+.signin:active,
+.primary:active,
+:where(.choice:active) {
+  transform: translateY(1px);
+}
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(316px, 35%);
+  gap: var(--gap);
+  align-items: start;
+}
+.companion {
+  display: grid;
+  gap: var(--gap);
+}
+.card,
+dialog:not(.drawer) {
+  background: var(--surface);
+  border-radius: 18px;
+  border: 1px solid var(--line);
+  overflow: hidden;
+  color: var(--ink);
+}
+.card:not(.feed-panel),
+dialog:not(.drawer) {
+  padding: var(--inset);
+}
+:is(.card, dialog) h2 {
+  font-size: 19px;
+  letter-spacing: -0.6px;
+  font-weight: 690;
+  gap: 10px;
+}
+.card :where(h2) svg {
+  color: var(--accent);
+  width: 21px;
+  height: 21px;
+}
+:is(.card, dialog) p {
+  font-size: 14px;
+  color: var(--dim);
+  margin-top: 5px;
+}
+.panel-head {
+  justify-content: space-between;
+}

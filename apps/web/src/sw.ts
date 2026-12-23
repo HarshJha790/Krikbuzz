@@ -1,6 +1,6 @@
 /// <reference lib="webworker" />
 const worker = self as unknown as ServiceWorkerGlobalScope;
-const version = "krikbuzz-v1";
+const version = "krikbuzz-v2";
 worker.addEventListener("install", (event) =>
   event.waitUntil(
     (async () => {
@@ -10,7 +10,8 @@ worker.addEventListener("install", (event) =>
       const assets = [...html.matchAll(/(?:href|src)="(\/assets\/[^"]+)"/g)].map((m) => m[1]);
       await cache.addAll([
         ...assets,
-        "/stadium.svg",
+        "/mumbai.webp",
+        "/delhi.webp",
         "/ball.svg",
         "/tiger.svg",
         "/falcon.svg",
@@ -29,7 +30,9 @@ worker.addEventListener("install", (event) =>
     })(),
   ),
 );
-worker.addEventListener("activate", (event) => event.waitUntil(worker.clients.claim()));
+worker.addEventListener("activate", (event) =>
+  event.waitUntil(Promise.all([worker.clients.claim(), caches.delete("krikbuzz-v1")])),
+);
 worker.addEventListener("fetch", (event) => {
   const request = event.request,
     url = new URL(request.url);

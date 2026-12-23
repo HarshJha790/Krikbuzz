@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { LockKeyhole, Target } from "lucide-react";
+import { History, LockKeyhole, Target, Trophy, Check } from "lucide-react";
 import { buckets, nextOver, type Session, type Match, type Board, type Prediction } from "shared";
 import { api, demo } from "./api";
 export type Fan = { session: Session | null; login: () => void; match: Match };
@@ -67,7 +67,7 @@ export function Predict({ session, match, login }: Fan) {
             className="primary"
             onClick={lock}
           >
-            <LockKeyhole size={16} />
+            {locked ? <Check size={17} /> : <LockKeyhole size={16} />}
             {locked ? "Prediction locked" : busy || isLoading ? "Please wait…" : "Lock prediction"}
           </button>
         </>
@@ -87,7 +87,11 @@ export function BoardView({ session }: { session: Session | null }) {
   const { data, isError } = useBoard(session);
   if (!data) return <p className="empty">{isError ? "Unable to load rankings" : "Loading rankings…"}</p>;
   return (
-    <section className="board">
+    <section className="card board">
+      <h2>
+        <Trophy />
+        Leaderboard
+      </h2>
       {data.me && (
         <p>
           Your rank #{data.me.rank} · {data.me.points} points
@@ -104,6 +108,47 @@ export function BoardView({ session }: { session: Session | null }) {
           </div>
         ))
       )}
+    </section>
+  );
+}
+
+export function RecentPicks({ session, login }: Pick<Fan, "login" | "session">) {
+  const { data, isError } = useBoard(session);
+  return (
+    <section className="card picks">
+      <h2>
+        <History />
+        Recent predictions
+      </h2>
+      {!session ? (
+        <p className="empty">
+          <button type="button" onClick={login}>
+            Sign in to see your predictions
+          </button>
+        </p>
+      ) : !data ? (
+        <p className="empty">{isError ? "Unable to load picks" : "Loading picks…"}</p>
+      ) : !data.picks.length ? (
+        <p className="empty">Lock your first prediction to see it here.</p>
+      ) : (
+        data.picks.map((p) => (
+          <article key={`${p.cycle}-${p.innings}-${p.over}`}>
+            <div>
+              <h3>
+                Over {p.over} · {p.bucket} runs
+              </h3>
+              <p>
+                Match {p.cycle} · Innings {p.innings}
+              </p>
+            </div>
+            <strong>{p.points === null ? "Pending" : `+${p.points} pts`}</strong>
+          </article>
+        ))
+      )}
+      <p className="rules">
+        Earn 10 points for the right range or 3 for a neighbouring range. Your last three picks appear
+        here.
+      </p>
     </section>
   );
 }

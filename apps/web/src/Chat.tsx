@@ -1,6 +1,6 @@
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Send } from "lucide-react";
+import { Send, MessageCircle } from "lucide-react";
 import type { Message } from "shared";
 import type { Fan } from "./Predict";
 import { api, demo } from "./api";
@@ -33,7 +33,11 @@ export function Chat({ session, login }: Fan) {
     }
   }
   return (
-    <section className="chat">
+    <section className="card chat">
+      <h2>
+        <MessageCircle />
+        Fan chat
+      </h2>
       <div ref={box} className="messages">
         {!data ? (
           <p>{isError ? "Could not load chat" : "Loading chat…"}</p>

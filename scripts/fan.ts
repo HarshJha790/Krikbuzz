@@ -38,15 +38,37 @@ try {
   await page.locator(".buckets button").nth(1).click();
   await click("Lock prediction");
   await page.getByText("Prediction locked").waitFor();
+  await page.locator(".picks").getByText("Pending").waitFor();
   let ball = await sim.step(false);
   while (ball && ball.score.legalBalls < 12) ball = await sim.step(false);
   await page.getByText(/points$/).waitFor();
+  await page
+    .locator(".picks")
+    .getByText(/^\+\d+ pts$/)
+    .waitFor();
+  await click("Open menu");
+  await click("Over analysis");
+  assert.equal(await page.locator(".chart li").count(), 2);
+  assert.equal(
+    await page.locator(".chart li").last().locator("strong").textContent(),
+    `${ball?.score.overRuns} runs`,
+  );
   await click("Leaderboard");
   await page.getByText(/Your rank #1/).waitFor();
+  const spectator = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  spectator.setDefaultTimeout(6000);
+  await spectator.goto(origin);
+  await spectator.locator(".live").filter({ hasText: "LIVE" }).waitFor();
   await click("Chat");
   await page.getByLabel("Chat message").fill("What a shot!");
   await click("Send");
   await page.getByText("What a shot!").waitFor();
+  const chat = spectator.getByRole("button", { name: "Fan chat" });
+  await spectator.locator('button.nav-item[aria-description="New messages"]').waitFor();
+  await chat.click();
+  await spectator.getByText("What a shot!").waitFor();
+  assert.equal(await chat.getAttribute("aria-description"), null);
+  await spectator.close();
   await click("Ask");
   await click("Who is the top scorer?");
   await page.getByText(/^Top scorer:/).waitFor();
@@ -58,6 +80,14 @@ try {
   if (!ball?.wicket) throw Error("Expected a wicket in the seeded first innings");
   await click("Submit question");
   await page.getByText(`${ball.bowler} leads this innings with 1 wicket`, { exact: false }).waitFor();
+  await click("Feed");
+  const filter = page.getByLabel("Filter recent balls");
+  await filter.selectOption("Wickets");
+  await page.locator(".delivery .cW").first().waitFor();
+  assert.equal(await page.locator(".delivery .chip:not(.cW)").count(), 0);
+  await filter.selectOption("Boundaries");
+  await page.locator(".delivery .chip:is(.c4,.c6)").first().waitFor();
+  assert.equal(await page.locator(".delivery .chip:not(.c4,.c6)").count(), 0);
   await click("Sign out");
   await click("Sign in");
   await click("Forgot password?");

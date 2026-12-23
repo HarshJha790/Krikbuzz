@@ -1,13 +1,16 @@
 /// <reference types="vite/client" />
-import { Alerts, Voice } from "./Extras";
+import { Voice } from "./Extras";
 import { Login } from "./Login";
 import { Chat } from "./Chat";
 import type { Message } from "shared";
-import { Predict, BoardView, type Fan } from "./Predict";
-import { useState, useEffect } from "react";
+import { Predict, BoardView, RecentPicks, type Fan } from "./Predict";
+import { useState, useEffect, useEffectEvent } from "react";
 import { createRoot } from "react-dom/client";
 import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
-import { Radio, Trophy, MessageCircle, Sparkles, Target, LogIn, Activity, ArrowUp } from "lucide-react";
+import { Sparkles, ArrowUp } from "lucide-react";
+import { Sidebar } from "./components/ui/sidebar";
+import { Header, Navigation, type View } from "./Navigation";
+import { Overs } from "./Overs";
 import { type Match, type Session, nextOver } from "shared";
 import { api, demo } from "./api";
 import { Score, Feed } from "./Score";
@@ -20,7 +23,8 @@ if (import.meta.env.PROD && "serviceWorker" in navigator)
 const client = new QueryClient({
   defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: false } },
 });
-function useLive() {
+function useLive(onChat: () => void) {
+  const notifyChat = useEffectEvent(onChat);
   const query = useQuery({
     queryKey: ["match"],
     networkMode: "always",
@@ -77,12 +81,14 @@ function useLive() {
               ball.key === b.key ? { ...ball, commentary: b.line, source: "llm" } : ball,
             ),
           }));
-        if (b.type === "chat")
+        if (b.type === "chat") {
+          notifyChat();
           client.setQueryData(["chat"], (old?: { messages: Message[] }) =>
             old && !old.messages.some((m) => m.id === b.id)
               ? { messages: [...old.messages.slice(-49), b] }
               : old,
           );
+        }
         if (b.type === "prediction_result") client.invalidateQueries({ queryKey: ["board"] });
         if (b.type === "ball") {
           client.setQueryData(["match"], (prev: Match) =>
@@ -117,14 +123,6 @@ function useLive() {
   }, [ready]);
   return { ...query, online };
 }
-const tabs = [
-  ["Feed", Activity],
-  ["Predict", Target],
-  ["Leaderboard", Trophy],
-  ["Chat", MessageCircle],
-  ["Ask", Sparkles],
-] as const;
-type Tab = (typeof tabs)[number][0];
 function Ask({ login, session, match }: Fan) {
   const [question, setQuestion] = useState(""),
     [answer, setAnswer] = useState(""),
@@ -143,7 +141,7 @@ function Ask({ login, session, match }: Fan) {
     }
   }
   return (
-    <section className="ask" aria-label="Ask the match">
+    <section className="card ask" aria-label="Ask the match">
       <h2>
         <Sparkles />
         Ask the match
@@ -161,7 +159,7 @@ function Ask({ login, session, match }: Fan) {
           onChange={(e) => setQuestion(e.target.value)}
           required
           maxLength={240}
-          placeholder="Ask about a player, over or score…"
+          placeholder="Ask about the match…"
         />
         <Voice setQuestion={setQuestion} report={setAnswer} />{" "}
         <button type="submit" aria-label="Submit question" disabled={busy}>
@@ -194,8 +192,21 @@ function Ask({ login, session, match }: Fan) {
   );
 }
 function App() {
-  const { data: match, isError, online, refetch } = useLive();
-  const [tab, setTab] = useState<Tab>("Feed");
+  const [view, setView] = useState<View>("Feed");
+  const [newChat, setNewChat] = useState(false);
+  const {
+    data: match,
+    isError,
+    online,
+    refetch,
+  } = useLive(() => {
+    if (view !== "Chat") setNewChat(true);
+  });
+  function select(next: View) {
+    if (next === "Chat") setNewChat(false);
+    setView(next);
+    window.scrollTo(0, 0);
+  }
   const [session, setSession] = useState<Session | null>(() =>
     JSON.parse(localStorage.getItem("fan") ?? "null"),
   );
@@ -205,14 +216,6 @@ function App() {
     localStorage.setItem("fan", JSON.stringify(value));
     setModal(false);
   };
-  useEffect(() => {
-    const desktop = window.matchMedia("(min-width:761px)");
-    const reset = () => {
-      if (desktop.matches) setTab((t) => (t === "Predict" ? "Feed" : t));
-    };
-    desktop.addEventListener("change", reset);
-    return () => desktop.removeEventListener("change", reset);
-  }, []);
   useEffect(() => {
     function expired(e: Event) {
       if (session && (e as CustomEvent<string>).detail === session.token) {
@@ -226,25 +229,10 @@ function App() {
   const login = () => setModal(true);
   const fan = { session, login };
   return (
-    <>
-      <header>
-        <div className="wrap flex items-center justify-between">
-          <a href="/" className="brand flex items-center">
-            <img src="/mark.svg" alt="" />
-            Krikbuzz<span>LIVE</span>
-          </a>
-          <span className="centre">
-            <Radio size={18} />
-            Match centre
-          </span>
-          <Alerts {...fan} />{" "}
-          <button className="signin" type="button" onClick={() => (session ? save(null) : login())}>
-            <LogIn size={16} />
-            {session ? "Sign out" : "Sign in"}
-          </button>
-        </div>
-      </header>
-      <main className="wrap">
+    <Sidebar>
+      <Navigation view={view} select={select} newChat={newChat} />
+      <main>
+        <Header view={view} {...fan} logout={() => save(null)} />
         {!match ? (
           <div role="status" className="card empty">
             {isError ? (
@@ -263,43 +251,31 @@ function App() {
                 <p className="notice">Offline · Showing the last saved score. Reconnecting…</p>
               )}
             </div>
-            <div className="layout" data-tab={tab}>
-              <div className="card left">
-                <nav aria-label="Match views">
-                  {tabs.map(([name, Icon]) => (
-                    <button
-                      key={name}
-                      className="tab"
-                      type="button"
-                      aria-pressed={name === tab}
-                      onClick={() => setTab(name)}
-                    >
-                      <Icon size={18} />
-                      {name}
-                      {name === "Ask" && <span className="ask-label">the match</span>}
-                    </button>
-                  ))}
-                </nav>
-                {tab === "Leaderboard" && <BoardView session={session} />}
-                {tab === "Chat" && <Chat {...fan} match={match} />}
-                {tab === "Feed" && <Feed match={match} />}
-                <div hidden={tab !== "Ask"}>
+            <div className="layout" data-view={view}>
+              <div className="panels">
+                {view === "Leaderboard" && <BoardView session={session} />}
+                {view === "Chat" && <Chat {...fan} match={match} />}
+                {view === "Feed" && <Feed match={match} />}
+                {view === "Overs" && <Overs match={match} />}
+                {view === "Predict" && <RecentPicks {...fan} />}
+                <div hidden={view !== "Ask"}>
                   <Ask {...fan} match={match} />
                 </div>
               </div>
-              <aside>
+              <aside className="companion">
                 <Predict
                   key={JSON.stringify([session?.user.id, match.cycle, nextOver(match.score)])}
                   {...fan}
                   match={match}
                 />
+                {view !== "Overs" && <Overs match={match} expand={() => select("Overs")} />}
               </aside>
             </div>
           </>
         )}
       </main>
       {modal && <Login save={save} close={() => setModal(false)} />}
-    </>
+    </Sidebar>
   );
 }
 const root = document.getElementById("root");

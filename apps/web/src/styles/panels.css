@@ -1,0 +1,348 @@
+/* Predictions, recent overs and fan panels */
+.predict {
+  background: radial-gradient(ellipse at 100% 0, var(--purple-bg), transparent 75%), var(--surface);
+  position: relative;
+}
+.predict:after {
+  content: "";
+  position: absolute;
+  width: 90px;
+  height: 80px;
+  top: 3px;
+  right: 3px;
+  background: url(/ball.svg) right top / contain no-repeat;
+  pointer-events: none;
+}
+.buckets {
+  display: flex;
+  gap: 10px;
+  margin: 20px 0 15px;
+}
+.choice {
+  flex: 1;
+  background: var(--raised);
+  color: var(--ink);
+  border: 1px solid var(--edge);
+  border-radius: 12px;
+  font-weight: 710;
+  font-size: 22px;
+  line-height: 1.3;
+  letter-spacing: -0.55px;
+  padding: 11px 0;
+}
+.choice small {
+  display: block;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--dim);
+  letter-spacing: 0;
+}
+.choice:hover:not(:disabled),
+.choice[aria-pressed="true"] {
+  background: var(--tint);
+  border-color: var(--accent);
+  color: var(--accent);
+  opacity: 1;
+}
+.choice:where([aria-pressed="true"]) small {
+  color: inherit;
+}
+.predict [aria-live] {
+  margin-top: 12px;
+  color: var(--accent);
+  font-size: 13px;
+}
+.expand {
+  width: 32px;
+  height: 32px;
+  background: var(--raised);
+  border-radius: 9px;
+}
+.analysis h2 svg {
+  color: var(--violet);
+}
+.chart {
+  height: 123px;
+  margin-top: 17px;
+  display: flex;
+  gap: 10px;
+  padding-bottom: 24px;
+  background: linear-gradient(to top, var(--line) 1px, transparent 1px) 0 100% / 100% calc(100% / 4);
+  background-clip: content-box;
+  background-origin: content-box;
+  font-variant-numeric: tabular-nums;
+}
+.chart li {
+  position: relative;
+  flex: 1;
+  max-width: 25%;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+.chart li > span {
+  position: absolute;
+  bottom: -25px;
+  color: var(--dim);
+  font-size: 11px;
+}
+.bar {
+  position: relative;
+  width: min(70%, 42px);
+  border-radius: 5px 5px 1px 1px;
+  background: linear-gradient(#977bff, #704ee1);
+  transition: height 0.3s;
+}
+.bar strong {
+  font-size: 12px;
+  font-weight: 650;
+  position: absolute;
+  top: -21px;
+  text-align: center;
+  width: 100%;
+}
+[data-live="true"] .bar {
+  background: linear-gradient(var(--lime), #83ba26);
+  color: var(--accent);
+}
+.over-row,
+.picks article,
+.board > div {
+  padding: 16px 0;
+  border-top: 1px solid var(--line);
+}
+.over-row:first-of-type {
+  margin-top: 20px;
+}
+.over-row:last-child {
+  padding-bottom: 0;
+}
+.over-row h3,
+.picks article,
+.board > div {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.over-row small {
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 550;
+}
+.over-row strong,
+.board strong,
+.picks strong {
+  margin-left: auto;
+  white-space: nowrap;
+  font-size: 14px;
+}
+.over-row p,
+.picks :where(article) p {
+  font-size: 13px;
+}
+.over-chips {
+  display: flex;
+  gap: 7px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
+.picks button {
+  color: var(--violet);
+}
+.picks h2,
+.board h2,
+.chat h2 {
+  margin-bottom: 14px;
+}
+.picks .rules {
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+}
+.board {
+  max-height: 60dvh;
+}
+.board > div {
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.board b,
+.board strong,
+.picks strong {
+  color: var(--accent);
+}
+.board > p:where(:not(.empty)) {
+  background: var(--tint);
+  padding: 12px;
+  border-radius: 10px;
+  color: var(--accent);
+  margin-bottom: 14px;
+}
+.messages {
+  height: clamp(130px, 100dvh - 630px, 380px);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+  margin-bottom: 14px;
+}
+.messages article {
+  margin-bottom: 16px;
+}
+.messages strong {
+  color: var(--violet);
+}
+.messages time {
+  font-size: 11px;
+  color: var(--dim);
+}
+.messages p {
+  color: var(--ink);
+}
+.entry {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid var(--edge);
+  padding: 5px;
+  background: var(--page);
+  border-radius: 12px;
+}
+.entry button {
+  border: 0;
+  color: #131712;
+  background: var(--lime);
+  width: 38px;
+  height: 38px;
+  border-radius: 9px;
+  flex-shrink: 0;
+}
+.entry .mic {
+  background: var(--purple-bg);
+  color: var(--violet);
+}
+.entry:focus-within {
+  border-color: var(--violet);
+  box-shadow: 0 0 0 3px var(--purple-bg);
+}
+.ask .entry {
+  margin-top: 16px;
+}
+.ask h2 svg {
+  color: var(--violet);
+}
+.ask .answer:not(:empty) {
+  margin: 14px 0;
+  padding: 14px 16px;
+  color: var(--ink);
+  background: var(--raised);
+  border-radius: 12px;
+  line-height: 1.65;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.prompts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+}
+.prompt {
+  font-size: 13px;
+  color: var(--violet);
+  background: var(--purple-bg);
+  border: 1px solid transparent;
+  border-radius: 20px;
+  padding: 8px 12px;
+}
+.prompt:hover {
+  border-color: var(--violet);
+}
+.notice,
+.empty {
+  text-align: center;
+  padding: 20px;
+  font-size: 14px;
+}
+.notice {
+  background: var(--tint);
+  border-radius: 12px;
+  margin-bottom: var(--gap);
+  color: var(--accent);
+}
+:is(.card, dialog) [role="alert"] {
+  color: var(--error);
+  margin: 10px 0;
+}
+dialog:not(.drawer) {
+  margin: auto;
+  width: min(92%, 420px);
+  max-height: calc(100dvh - 24px);
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+  padding: 26px;
+}
+dialog::backdrop {
+  background: #070815a1;
+  backdrop-filter: blur(5px);
+}
+.guide h3 {
+  margin-top: 19px;
+}
+.close {
+  float: right;
+  color: var(--dim);
+}
+dialog label {
+  font-size: 13px;
+  font-weight: 600;
+  display: block;
+  margin-top: 16px;
+}
+:where(.entry) input:where(:focus) {
+  outline: none;
+}
+dialog input {
+  display: block;
+  background: var(--page);
+  font-weight: 400;
+  border: 1px solid var(--edge);
+  border-radius: 9px;
+  margin: 6px 0;
+  padding: 11px;
+}
+.switch {
+  font-size: 14px;
+  color: var(--violet);
+  margin-top: 16px;
+  width: 100%;
+}
+.auth-icon {
+  color: var(--accent);
+  margin-bottom: 12px;
+}
+.auth-code {
+  font-weight: 650;
+  font-size: 22px;
+  text-align: center;
+  letter-spacing: 0.32em;
+  font-variant-numeric: tabular-nums;
+}
+.auth .primary {
+  margin-top: 18px;
+}
+.auth .switch {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  align-items: center;
+}
+.auth .forgot {
+  display: block;
+  color: var(--violet);
+  font-size: 13px;
+  font-weight: 600;
+  margin: 10px 0 0 auto;
+}
+.auth [role="status"] {
+  margin-top: 14px;
+  color: var(--accent);
+}
