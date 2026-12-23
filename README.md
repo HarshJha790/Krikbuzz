@@ -10,6 +10,16 @@ The free Render service sleeps when idle. Open the link a minute or two before a
 
 ## Match centre
 
+![Live score, recent balls, predictions and runs per over on desktop](docs/images/desktop.webp)
+
+<details>
+<summary>Mobile feed and navigation</summary>
+
+<img src="docs/images/mobile.webp" width="320" alt="Mobile match centre with five quick actions" />
+<img src="docs/images/menu.webp" width="320" alt="Open match menu on a phone" />
+
+</details>
+
 - Use the sidebar to open the feed, over analysis, Ask, predictions, rankings or fan chat. Collapse the sidebar on a wide screen to make room for the match. Hover or use the keyboard to reveal the labels. On phones, the menu opens a drawer and five shortcuts stay at the bottom.
 - The artwork follows the team batting. Light mode and the desktop sidebar preference are saved on this device. A dot on fan chat signals new messages received while viewing another section.
 - Filter the recent feed by wickets or boundaries. The chart shows up to five overs of the current innings. Each total comes from the last delivery snapshot for that over, including extras. An ellipsis in the breakdown means some earlier balls have left the 30-ball window.
