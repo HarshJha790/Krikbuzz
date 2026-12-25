@@ -29,7 +29,7 @@ Automatic ticks and admin advances take a transaction advisory lock and row lock
 
 The PostgreSQL view `prediction_standings` sums settled picks for each fan within each match and cycle. Higher scores rank first, with user ID breaking ties. When the simulator sets `ended_at` for the first time, a trigger records up to three medal rows from that view. This happens after the final over settles, in the same transaction as the last ball. Each place and each fan can appear only once per game. Migration 0004 applies the same rule to completed games with stored predictions.
 
-The leaderboard and recent picks use the active cycle. The podium reads the last finished cycle. Public profiles count permanent medal rows independently of ball retention. A final delivery or socket reconnect refreshes open profiles.
+The match leaderboard and recent picks use the active cycle. The global leaderboard and public profiles count the same permanent medal rows independently of ball retention. Fans enter the global rankings after their first settled prediction. Each over result or socket reconnect refreshes open rankings. A final delivery or reconnect refreshes open profiles.
 
 ## How does a fan catch up?
 

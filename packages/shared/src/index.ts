@@ -78,7 +78,6 @@ export type Rank = { id: string; name: string; points: number; rank: number };
 export type Board = {
   cycle: number;
   leaderboard: Rank[];
-  podium: { cycle: number; winners: Rank[] } | null;
   me: Rank | null;
   picks: (Prediction & { cycle: number; points: number | null })[];
 };
@@ -87,6 +86,10 @@ export type FanProfile = {
   name: string;
   medals: { gold: number; silver: number; bronze: number };
   recent: { cycle: number; points: number; rank: number }[];
+};
+export type GlobalBoard = {
+  leaderboard: (Pick<FanProfile, "id" | "name" | "medals"> & { rank: number })[];
+  nextOffset: number | null;
 };
 export type Message = {
   userId: string;

@@ -48,7 +48,8 @@ A mobile-first live cricket match centre. Fans see a live scoreboard and ball-by
 | `GET /api/matches/:id/balls?since=<seq>` | `{ "balls": [...] }`, every ball with seq > since, ascending |
 | `WS /ws?matchId=<id>&since=<seq>` | every ball is JSON with `"type":"ball"` and integer `"seq"` |
 | `POST /api/matches/:id/predictions` `{innings,over,bucket}` | bucket is `"0-5"`, `"6-10"` or `"11+"` |
-| `GET /api/matches/:id/leaderboard` | current game rankings and the latest final podium |
+| `GET /api/matches/:id/leaderboard` | current game rankings |
+| `GET /api/leaderboard/global?offset=0` | lifetime medal rankings, 25 fans at a time |
 | `GET /api/users/:id/profile` | public display name, lifetime medal counts and recent awards |
 | `POST /api/matches/:id/chat` `{text}` | 422 if moderation blocks |
 | `POST /api/matches/:id/ask` `{question}` | `{ "answer": "..." }` |
@@ -106,7 +107,7 @@ This closes the gap between the query and the subscription. Write a test that pr
 - One per fan per over, enforced by the unique constraint. A second attempt returns 409.
 - After the over, score it (total runs including extras): 10 exact, 3 adjacent, else 0. If an innings ends mid-over, score the runs made. Scoring is idempotent.
 - Update the leaderboard live across both innings, with a stable tie-break and the signed-in fan’s rank. Start fresh each cycle.
-- Highlight the top three at match end and save gold, silver and bronze medals permanently on public profiles.
+- Award gold, silver and bronze medals to the top three at match end. Keep lifetime totals on public profiles and show a separate global leaderboard ranked by gold, then silver, then bronze.
 
 ## 9. AI features
 

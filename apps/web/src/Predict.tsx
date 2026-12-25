@@ -3,7 +3,6 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { History, LockKeyhole, Target, Trophy, Check } from "lucide-react";
 import { buckets, nextOver, type Session, type Match, type Board, type Prediction } from "shared";
 import { api, demo } from "./api";
-import { Podium } from "./Medals";
 export type Fan = { session: Session | null; login: () => void; match: Match };
 function useBoard(session: Session | null, match: Match) {
   return useQuery({
@@ -11,10 +10,6 @@ function useBoard(session: Session | null, match: Match) {
     queryFn: () => api<Board>(`${demo}leaderboard`, undefined, session),
     select: (board) => (board.cycle === match.cycle ? board : undefined),
   });
-}
-export function MatchPodium({ session, match }: Pick<Fan, "session" | "match">) {
-  const { data } = useBoard(session, match);
-  return data?.podium ? <Podium podium={data.podium} /> : null;
 }
 export function Predict({ session, match, login }: Fan) {
   const next = nextOver(match.score);

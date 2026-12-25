@@ -3,14 +3,14 @@ import { Voice } from "./Extras";
 import { Login } from "./Login";
 import { Chat, chatRoom } from "./Chat";
 import type { Message } from "shared";
-import { Predict, BoardView, RecentPicks, MatchPodium, type Fan } from "./Predict";
-import { ProfileDialog } from "./Medals";
+import { Predict, BoardView, RecentPicks, type Fan } from "./Predict";
+import { GlobalLeaderboard, ProfileDialog } from "./Medals";
 import { useState, useEffect, useEffectEvent } from "react";
 import { createRoot } from "react-dom/client";
 import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
 import { Sparkles, ArrowUp } from "lucide-react";
 import { Sidebar } from "./components/ui/sidebar";
-import { Header, Navigation, type View } from "./Navigation";
+import { BoardSwitch, Header, Navigation, type View } from "./Navigation";
 import { Overs } from "./Overs";
 import { type Match, type Session, nextOver } from "shared";
 import { api, demo } from "./api";
@@ -257,12 +257,10 @@ function App() {
             </div>
             <div className="layout" data-view={view}>
               <div className="panels">
-                {(view === "Leaderboard" ||
-                  ((view === "Feed" || view === "Predict") &&
-                    (match.score.finished ||
-                      (match.score.innings === 1 && match.score.legalBalls < 6)))) && (
-                  <MatchPodium session={session} match={match} />
+                {(view === "Leaderboard" || view === "Global") && (
+                  <BoardSwitch view={view} select={select} />
                 )}
+                {view === "Global" && <GlobalLeaderboard userId={session?.user.id} />}
                 {view === "Leaderboard" && <BoardView session={session} match={match} />}
                 {view === "Chat" && <Chat key={chatRoom(match)} {...fan} match={match} />}
                 {view === "Feed" && <Feed match={match} />}

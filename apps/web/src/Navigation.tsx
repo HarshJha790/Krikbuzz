@@ -4,6 +4,7 @@ import {
   ChartNoAxesColumn,
   Check,
   CircleHelp,
+  Globe,
   LogIn,
   LogOut,
   MessageCircle,
@@ -23,6 +24,7 @@ const icons = {
   Feed: Activity,
   Predict: Target,
   Leaderboard: Trophy,
+  Global: Globe,
   Chat: MessageCircle,
   Ask: Sparkles,
   Overs: ChartNoAxesColumn,
@@ -32,6 +34,7 @@ const titles = {
   Feed: "Match centre",
   Predict: "Predictions",
   Leaderboard: "Leaderboard",
+  Global: "Global leaderboard",
   Chat: "Fan chat",
   Ask: "Ask the match",
   Overs: "Over analysis",
@@ -82,6 +85,7 @@ export function Navigation({ view, select, newChat }: NavigationProps) {
           <h2>Fan zone</h2>
           {item("Predict")}
           {item("Leaderboard")}
+          {item("Global")}
           {item("Chat")}
         </nav>
         <div className="tools">
@@ -105,7 +109,7 @@ export function Navigation({ view, select, newChat }: NavigationProps) {
               key={name}
               type="button"
               aria-description={name === "Chat" && newChat ? "New messages" : undefined}
-              aria-pressed={view === name}
+              aria-pressed={view === name || (name === "Leaderboard" && view === "Global")}
               onClick={() => select(name)}
             >
               <Icon size={20} />
@@ -139,8 +143,26 @@ export function Navigation({ view, select, newChat }: NavigationProps) {
           Points count across both innings and reset for every match. Ties use a fixed order by fan ID.
           The top three earn gold, silver and bronze. Tap a name to see their lifetime medals.
         </p>
+        <h3>Global leaderboard</h3>
+        <p>
+          Your first scored prediction puts you on the list. Gold medals count first, then silver, then
+          bronze. Medals stay on your profile across matches.
+        </p>
       </dialog>
     </>
+  );
+}
+
+export function BoardSwitch({ view, select }: Pick<NavigationProps, "view" | "select">) {
+  return (
+    <nav className="board-switch" aria-label="Leaderboards">
+      <button type="button" aria-pressed={view === "Leaderboard"} onClick={() => select("Leaderboard")}>
+        <Trophy size={16} /> This match
+      </button>
+      <button type="button" aria-pressed={view === "Global"} onClick={() => select("Global")}>
+        <Globe size={16} /> Global
+      </button>
+    </nav>
   );
 }
 

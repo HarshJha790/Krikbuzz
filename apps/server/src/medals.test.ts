@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { expect, test } from "vitest";
-import { type Board, type FanProfile, buckets } from "shared";
+import { type Board, type FanProfile, type GlobalBoard, buckets } from "shared";
 import { createApp } from "./app";
 import { connect } from "./db";
 import { deliver, opening } from "./engine";
@@ -11,7 +11,7 @@ import { cycles, matches, medals, predictions, users } from "./schema";
 
 if (!process.env.DATABASE_URL) process.loadEnvFile();
 
-test("last over decides the podium, fresh rankings and permanent public medals survive restart", async () => {
+test("last over decides medals, match rankings reset and global rankings survive restart", async () => {
   const schema = `test_${randomUUID().replaceAll("-", "")}`;
   const db = await connect(schema);
   const first = simulator(db, () => {});
@@ -73,9 +73,17 @@ test("last over decides the podium, fresh rankings and permanent public medals s
     (await app.inject({ url: "/api/matches/demo/leaderboard", headers })).json<Board>();
   const profile = async (id: string) =>
     (await app.inject(`/api/users/${id}/profile`)).json<FanProfile>();
+  const globalBoard = async () => (await app.inject("/api/leaderboard/global")).json<GlobalBoard>();
   try {
     const finished = await board();
-    expect(finished.podium?.winners).toEqual(finished.leaderboard.slice(0, 3));
+    expect(finished.leaderboard.map((r) => r.id)).toEqual([a.id, b.id, c.id, d.id]);
+    const original = await globalBoard();
+    expect(original.leaderboard).toEqual([
+      { rank: 1, id: a.id, name: a.name, medals: { gold: 1, silver: 0, bronze: 0 } },
+      { rank: 2, id: b.id, name: b.name, medals: { gold: 0, silver: 1, bronze: 0 } },
+      { rank: 3, id: c.id, name: c.name, medals: { gold: 0, silver: 0, bronze: 1 } },
+      { rank: 4, id: d.id, name: d.name, medals: { gold: 0, silver: 0, bronze: 0 } },
+    ]);
     expect(finished.me).toMatchObject({ rank: 1, points: 13 });
     expect((await profile(b.id)).medals).toEqual({ gold: 0, silver: 1, bronze: 0 });
     expect((await profile(c.id)).medals.bronze).toBe(1);
@@ -93,8 +101,8 @@ test("last over decides the podium, fresh rankings and permanent public medals s
       leaderboard: [],
       me: null,
       picks: [],
-      podium: finished.podium,
     });
+    expect(await globalBoard()).toEqual(original);
     const stale = await app.inject({
       method: "POST",
       url: "/api/matches/demo/predictions",
@@ -117,15 +125,61 @@ test("last over decides the podium, fresh rankings and permanent public medals s
     await resumed.update(matches).set({ state: { next, score: next.score, time: 0 } });
     await sim.step(false);
     await resumed.update(cycles).set({ endedAt: new Date() }).where(eq(cycles.cycle, 2));
-    expect((await board()).podium?.winners).toHaveLength(2);
+    const latest = await globalBoard();
+    expect(latest.leaderboard.map((r) => r.id)).toEqual([a.id, b.id, d.id, c.id]);
+    expect(latest.leaderboard[0].medals.gold).toBe(2);
     expect((await profile(a.id)).medals).toEqual({ gold: 2, silver: 0, bronze: 0 });
     expect((await profile(d.id)).medals.silver).toBe(1);
     await sim.step(false);
     await resumed.update(matches).set({ state: { next, score: next.score, time: 0 } });
     await sim.step(false);
-    expect((await board()).podium).toBeNull();
+    expect(await globalBoard()).toEqual(latest);
     expect(await resumed.select().from(medals)).toHaveLength(5);
   } finally {
     await app.close();
   }
 }, 15000);
+
+test("global rankings page through all competitors and exclude unscored accounts", async () => {
+  const { app, db, sim } = await createApp(`test_${randomUUID().replaceAll("-", "")}`);
+  try {
+    await sim.step(false);
+    const fans = await db
+      .insert(users)
+      .values(
+        Array.from({ length: 53 }, (_, i) => ({
+          name: "Fan",
+          email: `fan${i}@example.test`,
+          hash: "unused",
+        })),
+      )
+      .returning();
+    const page = async (offset: number) =>
+      (await app.inject(`/api/leaderboard/global?offset=${offset}`)).json<GlobalBoard>();
+    expect(await page(0)).toEqual({ leaderboard: [], nextOffset: null });
+    await db.insert(predictions).values(
+      fans.slice(0, 52).map((user, i) => ({
+        userId: user.id,
+        matchId: "demo",
+        cycle: 1,
+        innings: 1,
+        over: 2,
+        bucket: "6-10" as const,
+        points: i === 51 ? null : 0,
+      })),
+    );
+    const pages = await Promise.all([0, 25, 50].map(page));
+    expect(pages.map((p) => p.nextOffset)).toEqual([25, 50, null]);
+    const all = pages.flatMap((p) => p.leaderboard);
+    expect(all.map((f) => f.id)).toEqual(
+      fans
+        .slice(0, 51)
+        .map((f) => f.id)
+        .sort(),
+    );
+    expect(all.map((f) => f.rank)).toEqual(Array.from({ length: 51 }, (_, i) => i + 1));
+    expect((await app.inject("/api/leaderboard/global?offset=-1")).statusCode).toBe(400);
+  } finally {
+    await app.close();
+  }
+});

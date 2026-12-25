@@ -25,17 +25,12 @@
 :is(.fan-link, .my-profile):hover {
   color: var(--accent);
 }
-.board h2 small,
-.podium h2 small {
+.board h2 small {
   font-size: 12px;
   letter-spacing: 0;
   font-weight: 520;
   color: var(--dim);
   margin-left: auto;
-}
-.podium {
-  margin-bottom: var(--gap);
-  background: radial-gradient(ellipse at 52% 130%, var(--purple-bg), transparent 75%), var(--surface);
 }
 .medal-row {
   margin-top: 18px;
@@ -66,9 +61,7 @@
     linear-gradient(160deg, color-mix(in srgb, var(--metal) 13%, transparent), transparent),
     var(--surface);
   border: 1px solid color-mix(in srgb, var(--metal) 28%, transparent);
-}
-.medal-row a,
-.fan-profile .medal-row li {
+
   display: flex;
   height: 100%;
   padding: 12px 5px;
@@ -77,10 +70,6 @@
   gap: 3px;
   color: var(--dim);
   font-size: 12px;
-  border-radius: 14px;
-}
-.medal-row a:is(:hover, :focus-visible) {
-  background: color-mix(in srgb, var(--metal) 10%, transparent);
 }
 .medal-row strong {
   max-width: 100%;
@@ -117,26 +106,6 @@
   box-shadow:
     inset 0 0 0 1px var(--shade),
     0 2px var(--shade);
-}
-.podium .medal-row li {
-  max-width: 260px;
-}
-.podium .medal > span {
-  color: color-mix(in srgb, var(--shade) 58%, black);
-  font-size: 18px;
-  font-weight: 830;
-}
-.podium li[data-rank="1"] {
-  border-color: color-mix(in srgb, var(--metal) 60%, transparent);
-}
-.podium li[data-rank="1"] .medal::before {
-  height: 23px;
-}
-.podium li:not(:first-child) {
-  margin-top: 7px;
-}
-.podium li[data-rank="2"] {
-  order: -1;
 }
 dialog.fan-profile {
   background: radial-gradient(ellipse at 50% 0, var(--purple-bg), transparent 58%), var(--surface);
@@ -209,11 +178,9 @@ dialog.fan-profile {
   .medal-row {
     gap: 6px;
   }
-  .podium h2,
   .board h2 {
     flex-wrap: wrap;
   }
-  .podium h2 small,
   .board h2 small {
     font-size: 11px;
   }
@@ -227,5 +194,163 @@ dialog.fan-profile {
 @media (max-width: 380px) {
   .actions:has(.my-profile) .share {
     display: none;
+  }
+}
+
+.board-switch {
+  display: none;
+}
+.global-board {
+  container-type: inline-size;
+}
+.standings {
+  margin-top: 18px;
+  overflow-y: auto;
+  max-height: clamp(290px, 100dvh - 510px, 650px);
+  scrollbar-width: thin;
+  scrollbar-color: var(--edge) transparent;
+}
+.standings table {
+  width: 100%;
+  table-layout: fixed;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+.standings thead {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--raised);
+  font-size: 12px;
+  color: var(--dim);
+}
+.standings th {
+  font-weight: 620;
+  padding: 9px 0;
+}
+.standings tr > :first-child {
+  width: 9%;
+  color: var(--dim);
+  font-size: 13px;
+}
+.standings tr > :nth-child(2) {
+  text-align: left;
+  padding: 0 7px;
+}
+.standings thead th:nth-child(n + 3) {
+  width: 16%;
+}
+.standings .medal {
+  display: inline-grid;
+  vertical-align: middle;
+  margin: 0 7px 4px 0;
+}
+.standings .medal::before {
+  width: 16px;
+  height: 10px;
+}
+.standings .medal > span {
+  width: 20px;
+  height: 20px;
+  margin-top: -3px;
+  border-width: 1px;
+  box-shadow:
+    inset 0 0 0 1px var(--shade),
+    0 1px var(--shade);
+}
+.standings .medal svg {
+  width: 11px;
+  height: 11px;
+}
+.standings tbody tr {
+  height: 55px;
+  border-bottom: 1px solid var(--line);
+  font-weight: 620;
+}
+.standings tbody tr[aria-current] {
+  background: var(--tint);
+  color: var(--accent);
+}
+.standings a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-block: 8px;
+  overflow-wrap: anywhere;
+  scroll-margin-top: 72px;
+}
+.standings a:hover {
+  color: var(--accent);
+}
+.standings .avatar {
+  flex-shrink: 0;
+  width: 30px;
+  height: 30px;
+  font-size: 13px;
+}
+.load-more,
+.global-board [role="alert"] button {
+  color: var(--violet);
+  font-size: 14px;
+  font-weight: 620;
+}
+.load-more {
+  display: block;
+  margin: 10px auto 0;
+  padding: 10px 24px;
+}
+@container (max-width: 560px) {
+  .standings thead th:nth-child(n + 3) {
+    width: 17%;
+  }
+  .standings .medal {
+    display: grid;
+    margin: 0 auto 4px;
+  }
+  .standings .avatar {
+    display: none;
+  }
+  .standings table {
+    font-size: 13px;
+  }
+  .standings thead {
+    font-size: 11px;
+  }
+  .standings tbody tr {
+    height: 48px;
+  }
+}
+@media (max-width: 760px) {
+  .card.global-board {
+    overflow: clip;
+  }
+  .standings {
+    max-height: none;
+    overflow: visible;
+  }
+  .board-switch {
+    display: flex;
+    margin-bottom: var(--gap);
+    border: 1px solid var(--line);
+    background: var(--surface);
+    padding: 4px;
+    border-radius: 14px;
+  }
+  .board-switch button {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 38px;
+    gap: 7px;
+    flex: 1;
+    border-radius: 10px;
+    color: var(--dim);
+    font-size: 14px;
+    font-weight: 610;
+  }
+  .board-switch [aria-pressed="true"] {
+    color: var(--accent);
+    background: var(--tint);
   }
 }

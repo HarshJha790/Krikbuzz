@@ -1,38 +1,99 @@
 import { useEffect, useRef, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
-import { Check, Link2, Star, Trophy, X } from "lucide-react";
-import type { Board, FanProfile } from "shared";
+import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import { Check, Globe, Link2, Star, X } from "lucide-react";
+import type { FanProfile, GlobalBoard } from "shared";
 import { api } from "./api";
 
 const metals = ["Gold", "Silver", "Bronze"] as const;
-function Medal({ rank, numbered = false }: { rank: number; numbered?: boolean }) {
+function Medal({ rank }: { rank: number }) {
   return (
     <span className="medal" data-rank={rank} aria-hidden="true">
-      <span>{numbered ? rank : <Star size={18} fill="currentColor" />}</span>
+      <span>
+        <Star size={18} fill="currentColor" />
+      </span>
     </span>
   );
 }
 
-export function Podium({ podium }: { podium: NonNullable<Board["podium"]> }) {
+export function GlobalLeaderboard({ userId }: { userId?: string }) {
+  const { data, isError, isFetching, isFetchingNextPage, hasNextPage, fetchNextPage, refetch } =
+    useInfiniteQuery({
+      queryKey: ["board", "global"],
+      initialPageParam: 0,
+      queryFn: ({ pageParam }) => api<GlobalBoard>(`leaderboard/global?offset=${pageParam}`),
+      getNextPageParam: (page) => page.nextOffset,
+    });
+  const rows = data?.pages.flatMap((page) => page.leaderboard);
   return (
-    <section className="card podium" aria-label="Prediction winners" aria-live="polite">
-      <h2>
-        <Trophy /> Prediction podium <small>Match {podium.cycle} · Final</small>
+    <section className="card global-board" aria-labelledby="global-title">
+      <h2 id="global-title">
+        <Globe /> Global leaderboard
       </h2>
-      <ol className="medal-row">
-        {podium.winners.map((winner) => (
-          <li key={winner.id} data-rank={winner.rank}>
-            <a
-              href={`#fan/${winner.id}`}
-              aria-label={`${metals[winner.rank - 1]} · ${winner.name}, ${winner.points} points. View profile`}
+      <p>Lifetime medals across all matches</p>
+      {isError && (
+        <p role="alert">
+          Unable to refresh rankings.{" "}
+          <button type="button" onClick={() => refetch()}>
+            Retry
+          </button>
+        </p>
+      )}
+      {!rows ? (
+        !isError && (
+          <p role="status" className="empty">
+            Loading rankings…
+          </p>
+        )
+      ) : !rows.length ? (
+        <p className="empty">No ranked fans yet. Make a prediction to join after the over.</p>
+      ) : (
+        <div className="standings">
+          <table aria-label="Lifetime medal standings">
+            <thead>
+              <tr>
+                <th scope="col" aria-label="Rank">
+                  #
+                </th>
+                <th scope="col">Fan</th>
+                {metals.map((metal, i) => (
+                  <th scope="col" key={metal}>
+                    <Medal rank={i + 1} />
+                    {metal}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map(({ id, name, rank, medals }) => (
+                <tr key={id} aria-current={userId === id ? "true" : undefined}>
+                  <td>{rank}</td>
+                  <th scope="row">
+                    <a href={`#fan/${id}`}>
+                      <span className="avatar" aria-hidden="true">
+                        {Array.from(name)[0]}
+                      </span>
+                      <span className="fan-link">{name}</span>
+                    </a>
+                  </th>
+                  <td>{medals.gold}</td>
+                  <td>{medals.silver}</td>
+                  <td>{medals.bronze}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {hasNextPage && (
+            <button
+              className="load-more"
+              type="button"
+              disabled={isFetching}
+              onClick={() => fetchNextPage()}
             >
-              <Medal rank={winner.rank} numbered />
-              <strong>{winner.name}</strong>
-              <span>{winner.points} pts</span>
-            </a>
-          </li>
-        ))}
-      </ol>
+              {isFetchingNextPage ? "Loading…" : "Show more"}
+            </button>
+          )}
+        </div>
+      )}
     </section>
   );
 }

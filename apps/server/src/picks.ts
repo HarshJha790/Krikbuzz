@@ -1,11 +1,27 @@
 import type { FastifyInstance } from "fastify";
-import { sql, eq, and, desc, lte, or } from "drizzle-orm";
+import { sql, eq, and, desc, lte, or, inArray, isNotNull } from "drizzle-orm";
 import { z } from "zod";
-import { prediction, buckets, nextOver, type Score, type Board, type FanProfile } from "shared";
+import {
+  prediction,
+  buckets,
+  nextOver,
+  type Score,
+  type Board,
+  type FanProfile,
+  type GlobalBoard,
+} from "shared";
 import { identity, fail } from "./auth";
 import type { Database } from "./db";
 import { matches, predictions as p, users, medals, standings } from "./schema";
 import { opening } from "./engine";
+
+const fan = { id: users.id, name: users.name };
+const counts = {
+  gold: sql<number>`count(*) filter (where ${medals.rank}=1)::int`,
+  silver: sql<number>`count(*) filter (where ${medals.rank}=2)::int`,
+  bronze: sql<number>`count(*) filter (where ${medals.rank}=3)::int`,
+};
+
 export function points(runs: number) {
   const winner = runs < 6 ? 0 : runs <= 10 ? 1 : 2;
   return buckets.map((_, i) => [10, 3, 0][Math.abs(i - winner)]);
@@ -32,11 +48,11 @@ export function picks(app: FastifyInstance, db: Database) {
   });
   app.get("/api/matches/:id/leaderboard", async (req) => {
     const me = req.headers.authorization ? await identity(db, req) : null;
-    const [game] = await db.select().from(matches).where(eq(matches.id, "demo"));
-    const { id, cycle } = game;
-    const last = (game.state as { score: Score } | null)?.score.finished ? cycle : cycle - 1;
-    const fan = { id: users.id, name: users.name };
-    const [ranked, picks, winners] = await Promise.all([
+    const [{ id, cycle }] = await db
+      .select({ id: matches.id, cycle: matches.cycle })
+      .from(matches)
+      .where(eq(matches.id, "demo"));
+    const [ranked, picks] = await Promise.all([
       db
         .select({ ...fan, points: standings.points, rank: standings.rank })
         .from(standings)
@@ -57,43 +73,56 @@ export function picks(app: FastifyInstance, db: Database) {
             .orderBy(desc(p.innings), desc(p.over))
             .limit(3)
         : [],
-      db
-        .select({ ...fan, points: medals.points, rank: medals.rank })
-        .from(medals)
-        .innerJoin(users, eq(medals.userId, users.id))
-        .where(and(eq(medals.matchId, id), eq(medals.cycle, last)))
-        .orderBy(medals.rank),
     ]);
     return {
       cycle,
       leaderboard: ranked.slice(0, 100),
       me: ranked.find((r) => r.id === me?.id) ?? null,
       picks,
-      podium: winners.length ? { cycle: last, winners } : null,
     } satisfies Board;
+  });
+  app.get("/api/leaderboard/global", async (req) => {
+    const { offset } = z
+      .object({ offset: z.coerce.number().int().min(0).max(2147483647).default(0) })
+      .parse(req.query);
+    const limit = 25;
+    // Joining predictions here would multiply medal counts by the number of picks.
+    const played = db.select({ userId: p.userId }).from(p).where(isNotNull(p.points));
+    const rows = await db
+      .select({ ...fan, ...counts })
+      .from(users)
+      .leftJoin(medals, eq(users.id, medals.userId))
+      .where(or(isNotNull(medals.userId), inArray(users.id, played)))
+      .groupBy(users.id)
+      .orderBy(desc(counts.gold), desc(counts.silver), desc(counts.bronze), users.id)
+      .offset(offset)
+      .limit(limit + 1);
+    return {
+      leaderboard: rows.slice(0, limit).map(({ id, name, gold, silver, bronze }, i) => ({
+        rank: offset + i + 1,
+        id,
+        name,
+        medals: { gold, silver, bronze },
+      })),
+      nextOffset: rows.length > limit ? offset + limit : null,
+    } satisfies GlobalBoard;
   });
   app.get("/api/users/:id/profile", async (req) => {
     const { id } = z.object({ id: z.uuid() }).parse(req.params);
-    const [fan] = await db
-      .select({
-        id: users.id,
-        name: users.name,
-        gold: sql<number>`count(*) filter (where ${medals.rank}=1)::int`,
-        silver: sql<number>`count(*) filter (where ${medals.rank}=2)::int`,
-        bronze: sql<number>`count(*) filter (where ${medals.rank}=3)::int`,
-      })
+    const [profile] = await db
+      .select({ ...fan, ...counts })
       .from(users)
       .leftJoin(medals, eq(users.id, medals.userId))
       .where(eq(users.id, id))
       .groupBy(users.id);
-    if (!fan) fail(404, "Fan not found");
+    if (!profile) fail(404, "Fan not found");
     const recent = await db
       .select({ cycle: medals.cycle, rank: medals.rank, points: medals.points })
       .from(medals)
       .where(eq(medals.userId, id))
       .orderBy(desc(medals.cycle))
       .limit(3);
-    const { name, gold, silver, bronze } = fan;
+    const { name, gold, silver, bronze } = profile;
     return { id, name, medals: { gold, silver, bronze }, recent } satisfies FanProfile;
   });
 }

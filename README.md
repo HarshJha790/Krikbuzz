@@ -28,10 +28,11 @@ The free Render service sleeps when idle. Open the link a minute or two before a
 </details>
 
 <details>
-<summary>Prediction podium and public profile with example results</summary>
+<summary>Global leaderboard and public profile with example results</summary>
 
-![The final podium for match 4 above live standings for match 5](docs/images/podium.webp)
+![Global rankings with lifetime gold, silver and bronze counts](docs/images/global-leaderboard.webp)
 
+<img src="docs/images/global-mobile.webp" width="320" alt="Global leaderboard and match switch on a phone" />
 <img src="docs/images/medals.webp" width="320" alt="Fan profile with lifetime totals and the last three medals" />
 
 </details>
@@ -39,8 +40,9 @@ The free Render service sleeps when idle. Open the link a minute or two before a
 - Use the sidebar to open the feed, over analysis, Ask, predictions, rankings or fan chat. Collapse the sidebar on a wide screen to make room for the match. Hover or use the keyboard to reveal the labels. On phones, the menu opens a drawer and five shortcuts stay at the bottom.
 - The artwork follows the team batting. Light mode and the desktop sidebar preference are saved on this device. A dot on fan chat signals new messages received while viewing another section.
 - Filter the recent feed by wickets or boundaries. The chart shows up to five overs of the current innings. Each total comes from the last delivery snapshot for that over, including extras. An ellipsis in the breakdown means some earlier balls have left the 30-ball window.
-- Open Predictions to see your last three picks this match. Points count across both innings and reset at the start of the next match. The final podium stays on the Leaderboard throughout the next game and appears on Feed and Predictions through its first over.
-- Tap your initial in the header or any fan’s name in chat, the podium or the standings to open a public profile. It shows lifetime gold, silver and bronze counts and the three most recent medals. Use **Copy profile link** to share it.
+- Open Predictions to see your last three picks this match. Points count across both innings and reset at the start of the next match. The top three earn gold, silver and bronze medals.
+- Open **Global leaderboard** in the Fan zone to compare lifetime medals. On phones, tap **Leaderboard** and switch between **This match** and **Global**. Select **Show more** for the next 25 fans.
+- Tap your initial in the header or a fan’s name in chat or either leaderboard to open a public profile. It shows lifetime gold, silver and bronze counts and the three most recent medals. Use **Copy profile link** to share it.
 
 The Vite client uses React, TypeScript and Tailwind CSS v4. The [sidebar reference by Manu Arora](https://21st.dev/@manuarora700/components/sidebar) is adapted in `apps/web/src/components/ui/sidebar.tsx`. The reusable sidebar handles keyboard focus, mobile dialogs and Framer Motion. Match-specific actions live in `Navigation.tsx`. The stylesheet entry is `apps/web/src/style.css`.
 
@@ -118,7 +120,8 @@ In one run against revision `fd6429f`, 50 clients received a combined 348 live b
 ## Assumptions
 
 - Innings and overs in requests start at 1. The display uses completed legal overs plus balls. Illegal deliveries share the next legal delivery label. Their runs still count. Only the next unstarted over accepts picks, including the short interval between overs. An exact bucket scores 10, either adjacent bucket scores 3, otherwise 0. The web client sends the optional `cycle` with a pick so a stale submission receives 409.
-- `GET /api/matches/demo/leaderboard` returns the current cycle’s top 100, plus the signed-in fan’s rank and recent picks. At least one settled pick qualifies a fan, including a zero-point pick. Ties sort by user ID. The separate `podium` holds the most recently completed match’s top three, or null if nobody qualified.
+- `GET /api/matches/demo/leaderboard` returns the current cycle’s top 100, plus the signed-in fan’s rank and recent picks. At least one settled pick qualifies a fan, including a zero-point pick. Ties sort by user ID.
+- `GET /api/leaderboard/global?offset=0` returns up to 25 fans who have a settled prediction or a medal. The server orders fans by most golds, then most silvers, then most bronzes. User ID breaks exact ties. Pass `nextOffset` as the next offset until it is null.
 - `GET /api/users/:id/profile` returns the public ID, display name, lifetime medal totals and three most recent awards. A profile link uses `/#fan/<id>` and works without signing in.
 - GET /api/matches returns an array with score and 30 recent deliveries. GET /api/matches/demo/balls?since=0 returns ascending retained history. WS /ws?matchId=demo without since is live only. since=0 replays all retained history. Finished cycles older than 24 hours are pruned on loop rollover. Scores reset on a new cycle but seq never resets. The client keeps the most recent 30 deliveries.
 - Match writes require Bearer auth. Admin simulate accepts an optional balls count from 1 to 30, default 1. Chat attempts including blocked messages count toward the sliding limit.
