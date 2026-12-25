@@ -47,7 +47,14 @@ export function chatRoutes(
   const limit = limiter(5, 10000);
   app.addHook("onClose", async () => limit.stop());
   type Route = { Params: { id: string } };
-  const fields = { id: c.id, matchId: c.matchId, cycle: c.cycle, text: c.text, createdAt: c.createdAt };
+  const fields = {
+    id: c.id,
+    matchId: c.matchId,
+    cycle: c.cycle,
+    userId: c.userId,
+    text: c.text,
+    createdAt: c.createdAt,
+  };
   app.get<Route>("/api/matches/:id/chat", async (req) => ({
     messages: (
       await db

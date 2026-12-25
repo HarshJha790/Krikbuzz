@@ -55,6 +55,12 @@ try {
   );
   await click("Leaderboard");
   await page.getByText(/Your rank #1/).waitFor();
+  await page.getByRole("link", { name: "My profile" }).click();
+  const profile = page.getByRole("dialog", { name: "Fan profile" });
+  await profile.getByText("Lifetime medals").waitFor();
+  assert.deepEqual(await profile.locator(".medal-row strong").allTextContents(), ["0", "0", "0"]);
+  await page.keyboard.press("Escape");
+  await profile.waitFor({ state: "hidden" });
   const spectator = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   spectator.setDefaultTimeout(6000);
   await spectator.goto(origin);
@@ -67,6 +73,8 @@ try {
   await spectator.locator('button.nav-item[aria-description="New messages"]').waitFor();
   await chat.click();
   await spectator.getByText("What a shot!").waitFor();
+  const fanLink = await spectator.getByRole("link", { name: "Riya" }).getAttribute("href");
+  assert(fanLink?.startsWith("#fan/"));
   assert.equal(await chat.getAttribute("aria-description"), null);
   await click("Ask");
   await click("Who is the top scorer?");
@@ -140,6 +148,21 @@ try {
   await click("Chat");
   await page.getByText("Fresh game!").waitFor();
   assert.deepEqual(await page.locator(".messages article p").allTextContents(), ["Fresh game!"]);
+  await click("Leaderboard");
+  await page.getByText(/No scores yet/).waitFor();
+  await page.locator(".podium").getByText("Riya").click();
+  await profile.getByText("Recent medals").waitFor();
+  assert.deepEqual(await profile.locator(".medal-row strong").allTextContents(), ["1", "0", "0"]);
+  await page.getByRole("button", { name: "Close profile" }).click();
+  await click("Predict");
+  await page.getByText(/Lock your first prediction/).waitFor();
+  await spectator.goto(`${origin}/${fanLink}`);
+  await spectator.getByText("Recent medals").waitFor();
+  assert.deepEqual(await spectator.locator(".fan-profile .medal-row strong").allTextContents(), [
+    "1",
+    "0",
+    "0",
+  ]);
   await spectator.close();
   console.log("Chat across innings, match change, reconnect and reload passed");
   async function expectCode() {

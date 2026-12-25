@@ -1,4 +1,9 @@
+import type { Prediction } from "shared";
+import { sql } from "drizzle-orm";
 import {
+  check,
+  foreignKey,
+  pgView,
   pgTable,
   text,
   uuid,
@@ -69,10 +74,39 @@ export const predictions = pgTable(
     cycle: integer().notNull(),
     innings: integer().notNull(),
     over: integer().notNull(),
-    bucket: text().notNull(),
+    bucket: text().$type<Prediction["bucket"]>().notNull(),
     points: integer(),
   },
   (t) => [uniqueIndex("one_pick").on(t.matchId, t.cycle, t.innings, t.over, t.userId)],
+);
+// The live leaderboard and the final medals use exactly the same ranking.
+export const standings = pgView("prediction_standings", {
+  matchId: text("match_id").notNull(),
+  cycle: integer().notNull(),
+  userId: uuid("user_id").notNull(),
+  points: integer().notNull(),
+  rank: integer().notNull(),
+}).as(sql`
+  SELECT match_id, cycle, user_id, sum(points)::int AS points,
+    row_number() OVER (PARTITION BY match_id, cycle ORDER BY sum(points) DESC, user_id)::int AS rank
+  FROM predictions WHERE points IS NOT NULL
+  GROUP BY match_id, cycle, user_id
+`);
+export const medals = pgTable(
+  "medals",
+  {
+    matchId: text("match_id").notNull(),
+    cycle: integer().notNull(),
+    userId: uid(),
+    points: integer().notNull(),
+    rank: integer().notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.matchId, t.cycle, t.rank] }),
+    uniqueIndex("one_medal_per_game").on(t.userId, t.matchId, t.cycle),
+    foreignKey({ columns: [t.matchId, t.cycle], foreignColumns: [cycles.matchId, cycles.cycle] }),
+    check("medal_rank", sql`rank BETWEEN 1 AND 3`),
+  ],
 );
 export const chat = pgTable(
   "chat_messages",

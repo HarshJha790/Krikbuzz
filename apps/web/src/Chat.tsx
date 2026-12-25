@@ -58,7 +58,11 @@ export function Chat({ session, login, match }: Fan) {
         ) : data.length ? (
           data.map((m) => (
             <article key={m.id}>
-              <strong>{m.name}</strong>{" "}
+              <strong>
+                <a className="fan-link" href={`#fan/${m.userId}`}>
+                  {m.name}
+                </a>
+              </strong>{" "}
               <time>
                 {new Date(m.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
               </time>

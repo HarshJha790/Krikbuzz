@@ -29,6 +29,13 @@
       "when": 1798208552124,
       "tag": "0003_chat_cycle",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1798215017947,
+      "tag": "0004_match_medals",
+      "breakpoints": true
     }
   ]
 }

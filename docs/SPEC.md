@@ -48,7 +48,8 @@ A mobile-first live cricket match centre. Fans see a live scoreboard and ball-by
 | `GET /api/matches/:id/balls?since=<seq>` | `{ "balls": [...] }`, every ball with seq > since, ascending |
 | `WS /ws?matchId=<id>&since=<seq>` | every ball is JSON with `"type":"ball"` and integer `"seq"` |
 | `POST /api/matches/:id/predictions` `{innings,over,bucket}` | bucket is `"0-5"`, `"6-10"` or `"11+"` |
-| `GET /api/matches/:id/leaderboard` | ranked fans |
+| `GET /api/matches/:id/leaderboard` | current game rankings and the latest final podium |
+| `GET /api/users/:id/profile` | public display name, lifetime medal counts and recent awards |
 | `POST /api/matches/:id/chat` `{text}` | 422 if moderation blocks |
 | `POST /api/matches/:id/ask` `{question}` | `{ "answer": "..." }` |
 | `POST /api/matches/:id/simulate` | admin only |
@@ -64,7 +65,7 @@ Choices the problem statement leaves open. Use these and list them in the README
 
 ## 5. Data model
 
-Tables: `users`, `matches`, `match_cycles`, `balls`, `commentary`, `predictions`, `chat_messages`.
+Tables: `users`, `matches`, `match_cycles`, `balls`, `commentary`, `predictions`, `medals`, `chat_messages`.
 
 A ball stores: match, cycle, seq, innings, over, ball-in-over, batter, non-striker, bowler, batter runs, extras type and runs, wicket type and player out, legal flag, timestamp.
 
@@ -104,7 +105,8 @@ This closes the gap between the query and the subscription. Write a test that pr
 - Prevent the race between locking and submitting: the prediction transaction and ball insertion lock the same match-state row.
 - One per fan per over, enforced by the unique constraint. A second attempt returns 409.
 - After the over, score it (total runs including extras): 10 exact, 3 adjacent, else 0. If an innings ends mid-over, score the runs made. Scoring is idempotent.
-- Leaderboard: all-time points for the match, with a stable tie-break, and the signed-in fan's rank. Update it live.
+- Update the leaderboard live across both innings, with a stable tie-break and the signed-in fan’s rank. Start fresh each cycle.
+- Highlight the top three at match end and save gold, silver and bronze medals permanently on public profiles.
 
 ## 9. AI features
 

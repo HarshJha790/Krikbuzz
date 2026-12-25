@@ -3,16 +3,22 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { History, LockKeyhole, Target, Trophy, Check } from "lucide-react";
 import { buckets, nextOver, type Session, type Match, type Board, type Prediction } from "shared";
 import { api, demo } from "./api";
+import { Podium } from "./Medals";
 export type Fan = { session: Session | null; login: () => void; match: Match };
-function useBoard(session: Session | null) {
+function useBoard(session: Session | null, match: Match) {
   return useQuery({
-    queryKey: ["board", session?.user.id],
+    queryKey: ["board", match.id, match.cycle, match.score.finished, session?.user.id],
     queryFn: () => api<Board>(`${demo}leaderboard`, undefined, session),
+    select: (board) => (board.cycle === match.cycle ? board : undefined),
   });
+}
+export function MatchPodium({ session, match }: Pick<Fan, "session" | "match">) {
+  const { data } = useBoard(session, match);
+  return data?.podium ? <Podium podium={data.podium} /> : null;
 }
 export function Predict({ session, match, login }: Fan) {
   const next = nextOver(match.score);
-  const { data, isError, isLoading } = useBoard(session);
+  const { data, isError, isLoading } = useBoard(session, match);
   const [selection, select] = useState<Prediction["bucket"]>();
   const [busy, setBusy] = useState(false),
     [error, setError] = useState("");
@@ -26,7 +32,7 @@ export function Predict({ session, match, login }: Fan) {
     if (!selection) return setError("Choose a runs bucket first.");
     setBusy(true);
     try {
-      await api(`${demo}predictions`, { ...next, bucket: selection }, session);
+      await api(`${demo}predictions`, { ...next, cycle: match.cycle, bucket: selection }, session);
       await client.invalidateQueries({ queryKey: ["board"] });
     } catch (e) {
       setError((e as Error).message);
@@ -72,7 +78,7 @@ export function Predict({ session, match, login }: Fan) {
           </button>
         </>
       ) : (
-        <p>Predictions reopen next innings.</p>
+        <p>Predictions reopen next match.</p>
       )}
       {(error || isError) && <p role="alert">{error || "Unable to load predictions"}</p>}
       {result && (
@@ -83,14 +89,17 @@ export function Predict({ session, match, login }: Fan) {
     </section>
   );
 }
-export function BoardView({ session }: { session: Session | null }) {
-  const { data, isError } = useBoard(session);
+export function BoardView({ session, match }: Pick<Fan, "session" | "match">) {
+  const { data, isError } = useBoard(session, match);
   if (!data) return <p className="empty">{isError ? "Unable to load rankings" : "Loading rankings…"}</p>;
   return (
     <section className="card board">
       <h2>
         <Trophy />
         Leaderboard
+        <small>
+          Match {data.cycle} · {match.score.finished ? "Final" : "Live"}
+        </small>
       </h2>
       {data.me && (
         <p>
@@ -98,12 +107,18 @@ export function BoardView({ session }: { session: Session | null }) {
         </p>
       )}
       {data.leaderboard.length === 0 ? (
-        <p className="empty">No scores yet. Predict the next over to join.</p>
+        <p className="empty">
+          {match.score.finished
+            ? "No predictions scored this match."
+            : "No scores yet. Predict the next over to join."}
+        </p>
       ) : (
         data.leaderboard.map((r) => (
           <div key={r.id}>
             <b>#{r.rank}</b>
-            {r.name}
+            <a className="fan-link" href={`#fan/${r.id}`}>
+              {r.name}
+            </a>
             <strong>{r.points} pts</strong>
           </div>
         ))
@@ -112,8 +127,8 @@ export function BoardView({ session }: { session: Session | null }) {
   );
 }
 
-export function RecentPicks({ session, login }: Pick<Fan, "login" | "session">) {
-  const { data, isError } = useBoard(session);
+export function RecentPicks({ session, login, match }: Fan) {
+  const { data, isError } = useBoard(session, match);
   return (
     <section className="card picks">
       <h2>

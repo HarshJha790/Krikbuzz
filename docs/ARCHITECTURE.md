@@ -25,6 +25,12 @@ Users store bcrypt hashes and server-owned roles. Matches holds the high-water s
 
 Automatic ticks and admin advances take a transaction advisory lock and row lock. A tick checks elapsed time under lock. Saving the next checkpoint, inserting the ball, and settling open picks for completed or shortened overs commit together. Pick submission also locks that row, so the first delivery, even a wide, closes the over to entries. Only null points can be settled.
 
+## How do medals outlast a match?
+
+The PostgreSQL view `prediction_standings` sums settled picks for each fan within each match and cycle. Higher scores rank first, with user ID breaking ties. When the simulator sets `ended_at` for the first time, a trigger records up to three medal rows from that view. This happens after the final over settles, in the same transaction as the last ball. Each place and each fan can appear only once per game. Migration 0004 applies the same rule to completed games with stored predictions.
+
+The leaderboard and recent picks use the active cycle. The podium reads the last finished cycle. Public profiles count permanent medal rows independently of ball retention. A final delivery or socket reconnect refreshes open profiles.
+
 ## How does a fan catch up?
 
 The browser opens a socket from the last sequence in its snapshot. Before reading history the server registers a queue for the socket. It sends committed rows after the cursor in ascending order, drains queued events excluding already sent sequences, then sends directly. Reconnection uses jittered exponential backoff. Ping/pong detects lost sockets. A slow reader with over 4 MiB queued is disconnected to bound memory. History is finite. A client returning after retention can only recover retained deliveries. Non-ball events are transient, so chat and rankings refresh on reconnect.

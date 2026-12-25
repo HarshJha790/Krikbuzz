@@ -3,7 +3,8 @@ import { Voice } from "./Extras";
 import { Login } from "./Login";
 import { Chat, chatRoom } from "./Chat";
 import type { Message } from "shared";
-import { Predict, BoardView, RecentPicks, type Fan } from "./Predict";
+import { Predict, BoardView, RecentPicks, MatchPodium, type Fan } from "./Predict";
+import { ProfileDialog } from "./Medals";
 import { useState, useEffect, useEffectEvent } from "react";
 import { createRoot } from "react-dom/client";
 import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query";
@@ -66,6 +67,7 @@ function useLive(onChat: (room: string) => void) {
         setOnline(true);
         client.invalidateQueries({ queryKey: ["chat"] });
         client.invalidateQueries({ queryKey: ["board"] });
+        client.invalidateQueries({ queryKey: ["profile"] });
         retries = 0;
       };
       socket.onmessage = ({ data }) => {
@@ -92,6 +94,7 @@ function useLive(onChat: (room: string) => void) {
         }
         if (b.type === "prediction_result") client.invalidateQueries({ queryKey: ["board"] });
         if (b.type === "ball") {
+          if (b.score.finished) client.invalidateQueries({ queryKey: ["profile"] });
           client.setQueryData(["match"], (prev: Match) =>
             prev.seq >= b.seq
               ? prev
@@ -254,11 +257,17 @@ function App() {
             </div>
             <div className="layout" data-view={view}>
               <div className="panels">
-                {view === "Leaderboard" && <BoardView session={session} />}
+                {(view === "Leaderboard" ||
+                  ((view === "Feed" || view === "Predict") &&
+                    (match.score.finished ||
+                      (match.score.innings === 1 && match.score.legalBalls < 6)))) && (
+                  <MatchPodium session={session} match={match} />
+                )}
+                {view === "Leaderboard" && <BoardView session={session} match={match} />}
                 {view === "Chat" && <Chat key={chatRoom(match)} {...fan} match={match} />}
                 {view === "Feed" && <Feed match={match} />}
                 {view === "Overs" && <Overs match={match} />}
-                {view === "Predict" && <RecentPicks {...fan} />}
+                {view === "Predict" && <RecentPicks {...fan} match={match} />}
                 <div hidden={view !== "Ask"}>
                   <Ask {...fan} match={match} />
                 </div>
@@ -276,6 +285,7 @@ function App() {
         )}
       </main>
       {modal && <Login save={save} close={() => setModal(false)} />}
+      <ProfileDialog />
     </Sidebar>
   );
 }

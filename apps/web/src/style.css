@@ -3,6 +3,7 @@
 @import "./styles/navigation.css";
 @import "./styles/score.css";
 @import "./styles/panels.css";
+@import "./styles/medals.css";
 
 /* Breakpoints affect the available space in both columns and the score banner. */
 @media (min-width: 761px) and (min-height: 851px) {

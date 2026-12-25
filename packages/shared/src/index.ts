@@ -76,11 +76,20 @@ export function nextOver(s: Score) {
 }
 export type Rank = { id: string; name: string; points: number; rank: number };
 export type Board = {
+  cycle: number;
   leaderboard: Rank[];
+  podium: { cycle: number; winners: Rank[] } | null;
   me: Rank | null;
   picks: (Prediction & { cycle: number; points: number | null })[];
 };
+export type FanProfile = {
+  id: string;
+  name: string;
+  medals: { gold: number; silver: number; bronze: number };
+  recent: { cycle: number; points: number; rank: number }[];
+};
 export type Message = {
+  userId: string;
   matchId: string;
   cycle: number;
   name: string;

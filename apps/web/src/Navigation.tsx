@@ -136,8 +136,8 @@ export function Navigation({ view, select, newChat }: NavigationProps) {
         </p>
         <h3>Climb the leaderboard</h3>
         <p>
-          Points are awarded at the end of the over. Your total carries over when the demo match
-          restarts.
+          Points count across both innings and reset for every match. Ties use a fixed order by fan ID.
+          The top three earn gold, silver and bronze. Tap a name to see their lifetime medals.
         </p>
       </dialog>
     </>
@@ -196,7 +196,19 @@ export function Header({
       <div className="actions">
         <Alerts session={session} login={login} />
         <Share />
-        {session && <span className="fan-name">{session.user.name}</span>}
+        {session && (
+          <a
+            className="my-profile"
+            href={`#fan/${session.user.id}`}
+            aria-label="My profile"
+            title="My profile"
+          >
+            <span className="avatar" aria-hidden="true">
+              {Array.from(session.user.name)[0]}
+            </span>
+            <span className="fan-name">{session.user.name}</span>
+          </a>
+        )}
         <button className="signin" type="button" onClick={session ? logout : login}>
           {session ? <LogOut size={17} /> : <LogIn size={17} />}
           {session ? "Sign out" : "Sign in"}
