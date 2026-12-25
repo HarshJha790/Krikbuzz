@@ -1,7 +1,7 @@
 /// <reference types="vite/client" />
 import { Voice } from "./Extras";
 import { Login } from "./Login";
-import { Chat } from "./Chat";
+import { Chat, chatRoom } from "./Chat";
 import type { Message } from "shared";
 import { Predict, BoardView, RecentPicks, type Fan } from "./Predict";
 import { useState, useEffect, useEffectEvent } from "react";
@@ -23,7 +23,7 @@ if (import.meta.env.PROD && "serviceWorker" in navigator)
 const client = new QueryClient({
   defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: false } },
 });
-function useLive(onChat: () => void) {
+function useLive(onChat: (room: string) => void) {
   const notifyChat = useEffectEvent(onChat);
   const query = useQuery({
     queryKey: ["match"],
@@ -82,11 +82,12 @@ function useLive(onChat: () => void) {
             ),
           }));
         if (b.type === "chat") {
-          notifyChat();
-          client.setQueryData(["chat"], (old?: { messages: Message[] }) =>
-            old && !old.messages.some((m) => m.id === b.id)
-              ? { messages: [...old.messages.slice(-49), b] }
-              : old,
+          const match = client.getQueryData<Match>(["match"]);
+          if (!match || b.matchId !== match.id || b.cycle !== match.cycle) return;
+          const room = chatRoom(match);
+          notifyChat(room);
+          client.setQueryData<Message[]>(["chat", room], (old = []) =>
+            old.some((m) => m.id === b.id) ? old : [...old.slice(-49), b],
           );
         }
         if (b.type === "prediction_result") client.invalidateQueries({ queryKey: ["board"] });
@@ -193,17 +194,17 @@ function Ask({ login, session, match }: Fan) {
 }
 function App() {
   const [view, setView] = useState<View>("Feed");
-  const [newChat, setNewChat] = useState(false);
+  const [unreadRoom, setUnreadRoom] = useState<string | null>(null);
   const {
     data: match,
     isError,
     online,
     refetch,
-  } = useLive(() => {
-    if (view !== "Chat") setNewChat(true);
+  } = useLive((room) => {
+    if (view !== "Chat") setUnreadRoom(room);
   });
   function select(next: View) {
-    if (next === "Chat") setNewChat(false);
+    if (next === "Chat") setUnreadRoom(null);
     setView(next);
     window.scrollTo(0, 0);
   }
@@ -230,7 +231,7 @@ function App() {
   const fan = { session, login };
   return (
     <Sidebar>
-      <Navigation view={view} select={select} newChat={newChat} />
+      <Navigation view={view} select={select} newChat={!!match && unreadRoom === chatRoom(match)} />
       <main>
         <Header view={view} {...fan} logout={() => save(null)} />
         {!match ? (
@@ -254,7 +255,7 @@ function App() {
             <div className="layout" data-view={view}>
               <div className="panels">
                 {view === "Leaderboard" && <BoardView session={session} />}
-                {view === "Chat" && <Chat {...fan} match={match} />}
+                {view === "Chat" && <Chat key={chatRoom(match)} {...fan} match={match} />}
                 {view === "Feed" && <Feed match={match} />}
                 {view === "Overs" && <Overs match={match} />}
                 {view === "Predict" && <RecentPicks {...fan} />}

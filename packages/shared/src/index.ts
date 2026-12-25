@@ -80,4 +80,11 @@ export type Board = {
   me: Rank | null;
   picks: (Prediction & { cycle: number; points: number | null })[];
 };
-export type Message = { name: string; text: string; createdAt: string; id: string };
+export type Message = {
+  matchId: string;
+  cycle: number;
+  name: string;
+  text: string;
+  createdAt: string;
+  id: string;
+};

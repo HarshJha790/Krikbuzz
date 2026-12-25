@@ -1,14 +1,28 @@
 import { type FormEvent, useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Send, MessageCircle } from "lucide-react";
-import type { Message } from "shared";
+import type { Match, Message } from "shared";
 import type { Fan } from "./Predict";
 import { api, demo } from "./api";
-export function Chat({ session, login }: Fan) {
+
+export function chatRoom(match: Match) {
+  return `${match.id}:${match.cycle}`;
+}
+
+export function Chat({ session, login, match }: Fan) {
   const client = useQueryClient();
+  const queryKey = ["chat", chatRoom(match)];
   const { data, isError } = useQuery({
-    queryKey: ["chat"],
-    queryFn: () => api<{ messages: Message[] }>(`${demo}chat`),
+    queryKey,
+    queryFn: async () => {
+      const before = client.getQueryData<Message[]>(queryKey) ?? [];
+      const { messages } = await api<{ messages: Message[] }>(`${demo}chat`);
+      const history = messages.filter((m) => m.matchId === match.id && m.cycle === match.cycle);
+      // The first live messages can arrive while the new room's history is loading.
+      const seen = new Set([...before, ...history].map((m) => m.id));
+      const live = client.getQueryData<Message[]>(queryKey) ?? [];
+      return [...history, ...live.filter((m) => !seen.has(m.id))].slice(-50);
+    },
   });
   const [text, setText] = useState(""),
     [error, setError] = useState(""),
@@ -23,9 +37,9 @@ export function Chat({ session, login }: Fan) {
     setBusy(true);
     setError("");
     try {
-      await api(`${demo}chat`, { text }, session);
+      await api(`${demo}chat`, { text, cycle: match.cycle }, session);
       setText("");
-      client.invalidateQueries({ queryKey: ["chat"] });
+      client.invalidateQueries({ queryKey });
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -41,8 +55,8 @@ export function Chat({ session, login }: Fan) {
       <div ref={box} className="messages">
         {!data ? (
           <p>{isError ? "Could not load chat" : "Loading chat…"}</p>
-        ) : data.messages.length ? (
-          data.messages.map((m) => (
+        ) : data.length ? (
+          data.map((m) => (
             <article key={m.id}>
               <strong>{m.name}</strong>{" "}
               <time>

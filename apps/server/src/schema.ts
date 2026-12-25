@@ -5,6 +5,7 @@ import {
   integer,
   jsonb,
   primaryKey,
+  index,
   uniqueIndex,
   timestamp,
   boolean,
@@ -73,13 +74,19 @@ export const predictions = pgTable(
   },
   (t) => [uniqueIndex("one_pick").on(t.matchId, t.cycle, t.innings, t.over, t.userId)],
 );
-export const chat = pgTable("chat_messages", {
-  id: uuid().defaultRandom().primaryKey(),
-  matchId: matchId(),
-  userId: uid(),
-  text: text().notNull(),
-  createdAt: time(),
-});
+export const chat = pgTable(
+  "chat_messages",
+  {
+    id: uuid().defaultRandom().primaryKey(),
+    matchId: matchId(),
+    // Zero is reserved for legacy messages without an identifiable game.
+    cycle: integer().notNull().default(0),
+    userId: uid(),
+    text: text().notNull(),
+    createdAt: time(),
+  },
+  (t) => [index("chat_by_cycle").on(t.matchId, t.cycle, t.createdAt)],
+);
 export const subscriptions = pgTable("subscriptions", {
   userId: uid().primaryKey(),
   endpoint: text().notNull(),

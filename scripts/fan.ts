@@ -68,7 +68,6 @@ try {
   await chat.click();
   await spectator.getByText("What a shot!").waitFor();
   assert.equal(await chat.getAttribute("aria-description"), null);
-  await spectator.close();
   await click("Ask");
   await click("Who is the top scorer?");
   await page.getByText(/^Top scorer:/).waitFor();
@@ -108,6 +107,41 @@ try {
   await expectCode();
   await click("Verify and sign in");
   await page.getByRole("button", { name: "Sign out" }).waitFor();
+
+  // One room spans both innings, including for a fan who reconnects in the next game.
+  await click("Chat");
+  while (ball && ball.innings === 1) ball = await sim.step(false);
+  await page.locator(".sky.delhi").waitFor();
+  await page.getByText("What a shot!").waitFor();
+  await spectator.locator(".sky.delhi").waitFor();
+  await spectator.getByRole("button", { name: "Feed", exact: true }).click();
+  await page.getByLabel("Chat message").fill("Great chase!");
+  await click("Send");
+  await spectator.locator('button.nav-item[aria-description="New messages"]').waitFor();
+  await spectator.context().setOffline(true);
+  await spectator.getByText("SYNCING").waitFor();
+  await page.getByLabel("Chat message").fill("Unsent draft");
+  while (ball && !ball.score.finished && ball.seq < 300) ball = await sim.step(false);
+  assert(ball?.score.finished);
+  await page.getByText("Great chase!").waitFor();
+  await sim.step(false);
+  await page.locator(".sky.mumbai").waitFor();
+  await page.getByText(/No messages yet/).waitFor();
+  assert.equal(await page.getByLabel("Chat message").inputValue(), "");
+  await spectator.context().setOffline(false);
+  await spectator.locator(".sky.mumbai").waitFor();
+  assert.equal(await chat.getAttribute("aria-description"), null);
+  await chat.click();
+  await spectator.getByText(/No messages yet/).waitFor();
+  await page.getByLabel("Chat message").fill("Fresh game!");
+  await click("Send");
+  await spectator.getByText("Fresh game!").waitFor();
+  await page.reload();
+  await click("Chat");
+  await page.getByText("Fresh game!").waitFor();
+  assert.deepEqual(await page.locator(".messages article p").allTextContents(), ["Fresh game!"]);
+  await spectator.close();
+  console.log("Chat across innings, match change, reconnect and reload passed");
   async function expectCode() {
     for (let i = 0; !delivered && i < 50; i++) await new Promise((r) => setTimeout(r, 50));
     assert.match(delivered, /^\d{6}$/);
